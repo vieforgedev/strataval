@@ -1,17 +1,20 @@
-# StrataVal v2.1 — VALORANT & Game Changers CAD Tactical Map Workbench
+# StrataVal v3.0 — VALORANT & Game Changers Coach Scouting Board
 
 > **Category 1 Submission (VALORANT Tactical Scouting, Utility Placement, Predictability & Operator Profiler)** for **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026**.
 >
-> - **Independent Project Notice:** Completely distinct architecture, brand, codebase, and map-first CAD telestrator UI from any Category 2 draft tool.
+> - **Independent Project Notice:** Completely distinct architecture, brand, codebase, and daylight architectural map-first coaching board from any Category 2 draft tool.
 > - **Live HTTPS Demo:** https://strataval.onrender.com
 > - **Public Demo Video (< 2 min):** https://youtu.be/uiEsiisTIZg *(Full HD 1080p walkthrough, 1:45, Kokoro-82M Apache 2.0 narration)*
 > - **AI-Powered Workflow Story:** [AI_SHOWCASE.md](AI_SHOWCASE.md)
 
-**StrataVal v2.1** transforms **all 817 valid GRID VALORANT series (`1,983` finished games, `1,336,610` joined 3D ability casts at `99.7%` `quality=ok`)** across **7 pro & Game Changers circuits** (*VCT Americas, Masters, GC Championship, Game Changers NA/EMEA/SA/APAC*) — unified strictly by **GRID `team_id`** (`17` historical team aliases merged via `meta/teams.csv`, duplicate `Shopify Rebellion Gold` IDs disambiguated by season, `109,403` between-round `in_grid=false` casts filtered) — into an instant, coach-friendly **pure-SVG CAD Tactical Map Telestrator** with **100% Python standard library** at runtime and **zero raw GRID files or copyrighted Riot images committed**.
+**StrataVal v3.0** transforms **all 817 valid GRID VALORANT series (`1,983` finished games, `1,336,610` joined 3D ability casts at `99.7%` `quality=ok`)** across **7 pro & Game Changers circuits** (*VCT Americas, Masters, GC Championship, Game Changers NA/EMEA/SA/APAC*) — unified strictly by **GRID `team_id`** (`17` historical team aliases merged via `meta/teams.csv`, duplicate `Shopify Rebellion Gold` IDs disambiguated by season, `109,403` between-round `in_grid=false` casts filtered) — into a warm, friendly **Daylight Blueprint Paper + 1-Click VCT Dark** interactive scouting board featuring **real data-derived architectural floorplans (`104×104` Marching Squares contours across all 13 maps from 827,789 real coordinates)**, **100% Python standard library** at runtime, and **zero raw GRID files or copyrighted Riot images committed**.
 
-## Core Capabilities (v2.1)
+## Core Capabilities (v3.0)
 
-1. **Utility Placement, Win Lift, Velocity Lineup Tags & `±18°` Throw Cones (`core/utility_engine.py`, `core/spatial.py`)**
+1. **Data-Derived Architectural Floorplans, 3 Smart Map Lenses & Friendly Coach UX (`web/`, `core/map_geometry.json`)**
+   - **Real walkable floorplan silhouettes** (corridors, Mid voids, interior walls, Site A/B/C zones, `ATK/DEF SPAWN` pills) mathematically extracted via **104×104 Marching Squares contours** from `827,789` real GRID coordinate clusters — instant 1-second map recognition with **zero Riot imagery**.
+   - **Zero Filter Wall:** 1-click **Quick Scenarios** (`Cloud9 Haven Defense`, `Cloud9 vs Sentinels (JSD)`, `Cloud9 Operator Sightlines`, `C9 Game Changers`, `GIANTX Ascent Traps`, `Lotus Spike & Retakes`), horizontal 13-map pill bar, 4 core upfront controls + slide-over **More Filters** drawer for all 14 axes, **3 auto-switching Map Lenses (`Utility / Sniper / Spike & Sites`)**, **Focal Dimming**, smooth **Zoom/Pan (`+ / - / Fit`)**, clickable **Round-Clock Scrubber**, **Daylight Paper / VCT Dark** 1-click theme toggle, and **WCAG AAA `CVD-Safe`** mode.
+2. **Utility Placement, Win Lift, Velocity Lineup Tags & `±18°` Throw Cones (`core/utility_engine.py`, `core/spatial.py`)**
    - Strictly prioritizes **Placeable utility** (*Cypher Trapwires/Spycams/Cages, Killjoy Turrets/Alarmbots/Nanoswarms/Lockdown, Vyse Shear/Arc Rose/Razorvine, Chamber Trademark/Rendezvous, Deadlock Mesh/Sensors, Sage Barrier, Veto Interceptor*), followed by **Recon, Smokes, Reactive Stall, Flashes, and Mobility**.
    - Exact **cross-axis VALORANT coordinate projection** (`u = game_y * xMultiplier + xScalarToAdd`, `v = game_x * yMultiplier + yScalarToAdd`) + **Andrew's Monotone Chain 2D Convex Hull** + **`ATK SPAWN` / `DEF SPAWN`** badges + **O(N + G²) separable 2D Gaussian KDE** across all **13 CAD map blueprints**.
    - Exploits supplement **`velocity`** (`||v_xy|| < 35 cm/s`) to badge hotspots as **`Set Lineup`**, **`Hybrid`**, or **`Reactive`**, and plots **aim-ray arrows + advisory `±18°` throw uncertainty cones** (honestly modeling directional spread without inventing landing coordinates).

@@ -53,36 +53,62 @@ def main() -> int:
 
                 interactive_ok = True
                 if label == "desktop":
-                    page.click('button.mode-btn[data-mode="self_c9"]')
+                    # 1) Default Daylight Paper + Cloud9 Haven Defense preset loaded
+                    has_default_svg = page.locator("#tacticalMapFrame svg").count() == 1
+                    has_floorplan = page.locator("#layer-hull path").count() == 1
+                    # 2) Quick preset: Cloud9 vs Sentinels Compare JSD
+                    page.click('button.preset-pill[data-preset="c9_vs_sen"]')
+                    page.wait_for_timeout(350)
+                    has_jsd = page.locator("#compareSummaryBox .jsd-metric").count() == 4
+                    # 3) Quick preset: Cloud9 Operator Sightlines (auto-switches Sniper lens!)
+                    page.click('button.preset-pill[data-preset="c9_op_sightlines"]')
+                    page.wait_for_timeout(350)
+                    has_sightlines = page.locator("#layer-sightlines line").count() >= 1
+                    # 4) Self-Scout C9 GC + Timeout Checklist
+                    page.click('button.mode-btn[data-mode="self_c9_gc"]')
                     page.wait_for_timeout(350)
                     has_timeout = page.locator("#timeoutChecklistBox .timeout-item").count() >= 1
-                    page.click('button.intel-tab[data-tab="compare"]')
+                    # 5) Slide-over Advanced Filters Drawer + Economy Full Buy chip
+                    page.click("#openFiltersBtn")
+                    page.wait_for_timeout(200)
+                    page.click('#ecoGroup button[data-val="full_buy"]')
                     page.wait_for_timeout(250)
-                    has_jsd = page.locator("#compareSummaryBox .jsd-metric").count() == 4
-                    page.click('button.intel-tab[data-tab="operator"]')
+                    page.click("#drawerDoneBtn")
                     page.wait_for_timeout(200)
-                    page.click('button.intel-tab[data-tab="audit"]')
+                    has_chip = page.locator("#activeChipsRow .active-chip").count() >= 1
+                    # 6) 1-Click VCT Dark Theme Toggle & CVD-Safe Toggle
+                    page.click("#themeToggleBtn")
                     page.wait_for_timeout(200)
+                    dark_active = bool(page.evaluate("document.body.classList.contains('theme-dark')"))
+                    page.click("#themeToggleBtn")
                     page.click("#cvdToggleBtn")
                     page.wait_for_timeout(200)
                     cvd_active = bool(page.evaluate("document.body.classList.contains('cvd-safe')"))
                     page.click("#cvdToggleBtn")
-                    page.click('button.mode-btn[data-mode="self_c9_gc"]')
-                    page.wait_for_timeout(350)
-                    page.click('#ecoGroup button[data-val="full_buy"]')
-                    page.wait_for_timeout(250)
-                    page.click('button.intel-tab[data-tab="utility"]')
-                    page.wait_for_timeout(200)
-                    has_svg = page.locator("#tacticalMapFrame svg").count() == 1
+                    # 7) Zoom in & Fit reset + Map Pill switch
+                    page.click("#zoomInBtn")
+                    page.wait_for_timeout(150)
+                    page.click("#zoomResetBtn")
+                    page.click('button.map-pill[data-map="ascent"]')
+                    page.wait_for_timeout(300)
                     has_cad_layers = (
                         page.locator("#layer-cad-grid").count() == 1
                         and page.locator("#layer-hull").count() == 1
                         and page.locator("#layer-sites").count() == 1
-                        and page.locator("#layer-cones").count() == 1
-                        and page.locator("#layer-sightlines").count() == 1
                     )
                     has_headline = len((page.locator("#primaryHeadlineBar").text_content() or "").strip()) > 10
-                    interactive_ok = has_svg and has_cad_layers and has_headline and has_timeout and has_jsd and cvd_active
+                    interactive_ok = (
+                        has_default_svg
+                        and has_floorplan
+                        and has_jsd
+                        and has_sightlines
+                        and has_timeout
+                        and has_chip
+                        and dark_active
+                        and cvd_active
+                        and has_cad_layers
+                        and has_headline
+                    )
 
                 overflow_px = int(page.evaluate("Math.max(0, document.documentElement.scrollWidth - window.innerWidth)"))
                 page.close()

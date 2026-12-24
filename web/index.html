@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StrataVal v2.1 — VALORANT &amp; Game Changers Tactical Map Workbench</title>
+  <title>StrataVal v3.0 — VALORANT &amp; Game Changers Coach Scouting Board</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,246 +13,337 @@
 <body>
   <a href="#map-workspace" class="skip-link">Skip to Tactical Map</a>
 
+  <!-- CLEAN SINGLE-ROW EDITORIAL HEADER -->
   <header class="sv-header">
     <div class="sv-brand">
       <div class="sv-mark" aria-hidden="true">
         <svg viewBox="0 0 28 28" fill="none">
-          <path d="M3 20 L10 7 L17 16 L25 5" stroke="#14B8A6" stroke-width="2.4" />
-          <rect x="7" y="4" width="6" height="6" fill="#FF4655" />
-          <circle cx="17" cy="16" r="3" fill="#F59E0B" />
+          <path d="M4 20 L10.5 7.5 L17 16 L24 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          <rect x="7.5" y="4.5" width="5.5" height="5.5" rx="1.5" fill="#E11D48" />
+          <circle cx="17" cy="16" r="3.2" fill="#D97706" />
         </svg>
       </div>
-      <div>
-        <h1 class="sv-title">STRATAVAL <span class="sv-ver">v2.1</span></h1>
-        <p class="sv-sub">VALORANT &amp; Game Changers Tactical Telestrator · Utility Placement, Uncertainty Cones, Sightlines &amp; JSD</p>
+      <div class="sv-brand-copy">
+        <div class="sv-brand-row">
+          <h1 class="sv-title">StrataVal</h1>
+          <span class="sv-ver-pill">v3.0</span>
+        </div>
+        <p class="sv-sub">VALORANT &amp; Game Changers Coach Scouting Board</p>
       </div>
     </div>
 
     <div class="sv-mode-switch" role="group" aria-label="Scouting Mode">
-      <button class="mode-btn active" type="button" data-mode="opponent">Scout Opponent</button>
-      <button class="mode-btn" type="button" data-mode="self_c9">Self-Scout Cloud9</button>
+      <button class="mode-btn" type="button" data-mode="opponent">Scout Opponent</button>
+      <button class="mode-btn active" type="button" data-mode="self_c9">Self-Scout Cloud9</button>
       <button class="mode-btn" type="button" data-mode="self_c9_gc">Self-Scout C9 GC</button>
     </div>
 
-    <div class="sv-header-meta" aria-live="polite">
-      <span id="corpusBadge" class="sv-chip chip-teal">GRID Aggregate</span>
-      <span id="qualityBadge" class="sv-chip chip-slate">ok: --%</span>
-      <span id="latencyBadge" class="sv-chip chip-slate">0 ms</span>
-      <button id="cvdToggleBtn" class="sv-btn sv-btn-slate" type="button" aria-pressed="false" title="Toggle WCAG AAA Colorblind-Safe Palette">CVD-Safe</button>
-      <button id="exportMdBtn" class="sv-btn sv-btn-crimson" type="button">Export .md</button>
+    <div class="sv-header-actions">
+      <button id="themeToggleBtn" class="sv-pill-btn" type="button" aria-pressed="false" title="Switch between Daylight Blueprint Paper and VCT Dark Editorial">
+        <svg class="btn-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M10 3.2V1.8M10 18.2V16.8M4.8 4.8L3.8 3.8M16.2 16.2L15.2 15.2M3.2 10H1.8M18.2 10H16.8M4.8 15.2L3.8 16.2M16.2 3.8L15.2 4.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="10" cy="10" r="3.5" stroke="currentColor" stroke-width="1.6"/>
+        </svg>
+        <span id="themeToggleLabel">VCT Dark</span>
+      </button>
+      <button id="cvdToggleBtn" class="sv-pill-btn" type="button" aria-pressed="false" title="Toggle WCAG AAA Colorblind-Safe Palette">
+        CVD-Safe
+      </button>
+      <button id="exportMdBtn" class="sv-btn-primary" type="button">
+        <svg class="btn-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M10 3.5V12.5M10 12.5L6.5 9M10 12.5L13.5 9M4 15.5H16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Export Brief</span>
+      </button>
     </div>
   </header>
 
-  <main id="map-workspace" class="sv-workbench">
-    <!-- LEFT SLIM FILTER RAIL -->
-    <aside class="sv-rail" aria-label="Tactical Filters">
-      <div class="rail-head">
-        <h2>TACTICAL FILTERS</h2>
-        <button id="resetFiltersBtn" class="sv-link-btn" type="button">Reset</button>
+  <!-- FRIENDLY UNIFIED QUICK-SCENARIO & HYBRID CONTROL BAR (Compact for 100% above-the-fold map!) -->
+  <section class="sv-toolbar" aria-label="Quick Scenarios and Core Filters">
+    <div class="toolbar-unified">
+      <!-- Row 1: 1-Click Coach Scenarios -->
+      <div class="toolbar-line">
+        <span class="row-label">Scenarios</span>
+        <div class="preset-strip" id="presetStrip" role="group" aria-label="One-click coaching scenarios">
+          <button class="preset-pill active" type="button" data-preset="c9_haven_def">Cloud9 Haven Defense</button>
+          <button class="preset-pill" type="button" data-preset="c9_vs_sen">Cloud9 vs Sentinels (JSD)</button>
+          <button class="preset-pill" type="button" data-preset="c9_op_sightlines">Cloud9 Operator Sightlines</button>
+          <button class="preset-pill" type="button" data-preset="c9gc_haven">C9 Game Changers</button>
+          <button class="preset-pill" type="button" data-preset="giantx_ascent">GIANTX Ascent Traps</button>
+          <button class="preset-pill" type="button" data-preset="lotus_plants">Lotus Spike &amp; Retakes</button>
+        </div>
+        <span id="corpusSummaryPill" class="corpus-pill">1,983 GRID Games</span>
       </div>
 
-      <div class="filter-block">
+      <!-- Row 2: 4 Core Controls + Horizontal Map Pills -->
+      <div class="toolbar-line toolbar-controls-line">
+        <div class="core-controls">
+          <div class="ctrl-inline">
+            <label for="teamSelect">Team</label>
+            <select id="teamSelect"><option value="ALL">All Teams</option></select>
+          </div>
+
+          <div class="ctrl-inline">
+            <span class="ctrl-lbl">Side</span>
+            <div class="seg-pills" id="sideGroup" role="group" aria-label="Side filter">
+              <button class="seg-pill" type="button" data-val="ALL">All</button>
+              <button class="seg-pill active" type="button" data-val="defender">Defense</button>
+              <button class="seg-pill" type="button" data-val="attacker">Attack</button>
+            </div>
+          </div>
+
+          <div class="ctrl-inline">
+            <label for="categorySelect">Focus</label>
+            <select id="categorySelect">
+              <option value="PLACEABLE" selected>Placeable Traps (#1)</option>
+              <option value="ALL">All Utility</option>
+              <option value="RECON">Recon &amp; Info</option>
+              <option value="SMOKE">Smokes</option>
+              <option value="STALL">Stall &amp; Mollies</option>
+              <option value="FLASH">Flashes</option>
+              <option value="MOBILITY">Mobility</option>
+            </select>
+          </div>
+
+          <div class="ctrl-actions">
+            <button id="openFiltersBtn" class="sv-filter-btn" type="button" aria-expanded="false" aria-controls="advancedFiltersDrawer">
+              <svg class="btn-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M3 5H17M6 10H14M8.5 15H11.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <span>More Filters</span>
+              <span id="activeFilterCount" class="filter-count hidden">0</span>
+            </button>
+            <button id="resetFiltersBtn" class="sv-text-btn" type="button">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 3: Zero-Click Horizontal Map Strip -->
+      <div class="toolbar-line map-strip-line">
+        <span class="row-label">Map</span>
+        <div id="mapPillStrip" class="map-pill-strip" role="group" aria-label="Select VALORANT map"></div>
+        <select id="mapSelect" class="sr-only" aria-label="Map selector"></select>
+      </div>
+    </div>
+
+    <!-- Active Advanced Filter Chips (Never out of sight, out of mind) -->
+    <div id="activeChipsRow" class="active-chips-row hidden" aria-live="polite"></div>
+  </section>
+
+  <!-- SLIDE-OVER ADVANCED FILTERS DRAWER (Progressive Disclosure for all 14 axes) -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <aside id="advancedFiltersDrawer" class="sv-drawer hidden" aria-label="Advanced Tactical Filters" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <h2>Advanced Filters</h2>
+        <p class="drawer-sub">Slice by circuit, patch, economy, composition, agent, or sniper weapon.</p>
+      </div>
+      <button id="closeFiltersBtn" class="icon-close-btn" type="button" aria-label="Close advanced filters">&times;</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="drawer-block">
         <label for="divisionSelect">Division / Circuit</label>
         <select id="divisionSelect"><option value="ALL">All Circuits</option></select>
       </div>
 
-      <div class="filter-block">
-        <label for="teamSelect">Team</label>
-        <select id="teamSelect"><option value="ALL">All Teams</option></select>
-      </div>
-
-      <div class="filter-block">
-        <label for="mapSelect">Map Blueprint (13)</label>
-        <select id="mapSelect"></select>
-      </div>
-
-      <div class="filter-grid-2">
-        <div class="filter-block">
+      <div class="drawer-grid-2">
+        <div class="drawer-block">
           <label for="patchSelect">Patch</label>
           <select id="patchSelect"><option value="ALL">All Patches</option></select>
         </div>
-        <div class="filter-block">
-          <label for="categorySelect">Utility Class</label>
-          <select id="categorySelect">
-            <option value="PLACEABLE" selected>Placeable (#1)</option>
-            <option value="ALL">All Classes</option>
-            <option value="RECON">Recon / Info</option>
-            <option value="SMOKE">Smokes</option>
-            <option value="STALL">Stall / Molly</option>
-            <option value="FLASH">Flashes</option>
-            <option value="MOBILITY">Mobility</option>
-          </select>
+        <div class="drawer-block">
+          <label for="compSelect">Team Composition</label>
+          <select id="compSelect"><option value="ALL">All Comps</option></select>
         </div>
       </div>
 
-      <div class="filter-block">
-        <label for="compSelect">Team Composition</label>
-        <select id="compSelect"><option value="ALL">All Compositions</option></select>
-      </div>
-
-      <div class="filter-block">
-        <span class="filter-label">Side</span>
-        <div class="seg-row" id="sideGroup" role="group" aria-label="Side filter">
-          <button class="seg-btn active" type="button" data-val="ALL">All</button>
-          <button class="seg-btn" type="button" data-val="defender">Defense</button>
-          <button class="seg-btn" type="button" data-val="attacker">Attack</button>
+      <div class="drawer-block">
+        <span class="ctrl-lbl">Round Clock Phase</span>
+        <div class="seg-pills seg-4" id="phaseGroup" role="group" aria-label="Round time phase filter">
+          <button class="seg-pill active" type="button" data-val="ALL">All</button>
+          <button class="seg-pill" type="button" data-val="0-20s">0–20s</button>
+          <button class="seg-pill" type="button" data-val="20-40s">20–40s</button>
+          <button class="seg-pill" type="button" data-val="40s+">40s+</button>
         </div>
       </div>
 
-      <div class="filter-block">
-        <span class="filter-label">Round Time Phase</span>
-        <div class="seg-row seg-4" id="phaseGroup" role="group" aria-label="Round time phase filter">
-          <button class="seg-btn active" type="button" data-val="ALL">All</button>
-          <button class="seg-btn" type="button" data-val="0-20s">0–20s</button>
-          <button class="seg-btn" type="button" data-val="20-40s">20–40s</button>
-          <button class="seg-btn" type="button" data-val="40s+">40s+</button>
+      <div class="drawer-block">
+        <span class="ctrl-lbl">Round Economy Tier</span>
+        <div class="seg-pills seg-4" id="ecoGroup" role="group" aria-label="Round economy tier filter">
+          <button class="seg-pill active" type="button" data-val="ALL">All</button>
+          <button class="seg-pill" type="button" data-val="pistol">Pistol</button>
+          <button class="seg-pill" type="button" data-val="eco_half">Eco/Half</button>
+          <button class="seg-pill" type="button" data-val="full_buy">Full Buy</button>
         </div>
       </div>
 
-      <div class="filter-block">
-        <span class="filter-label">Round Economy Tier</span>
-        <div class="seg-row seg-4" id="ecoGroup" role="group" aria-label="Round economy tier filter">
-          <button class="seg-btn active" type="button" data-val="ALL">All</button>
-          <button class="seg-btn" type="button" data-val="pistol">Pistol</button>
-          <button class="seg-btn" type="button" data-val="eco_half">Eco/Half</button>
-          <button class="seg-btn" type="button" data-val="full_buy">Full</button>
-        </div>
-      </div>
-
-      <div class="filter-grid-2">
-        <div class="filter-block">
+      <div class="drawer-grid-2">
+        <div class="drawer-block">
           <label for="agentSelect">Agent</label>
           <select id="agentSelect"><option value="ALL">All Agents</option></select>
         </div>
-        <div class="filter-block">
+        <div class="drawer-block">
           <label for="playerSelect">Player</label>
           <select id="playerSelect"><option value="ALL">All Players</option></select>
         </div>
       </div>
 
-      <div class="filter-block">
+      <div class="drawer-block">
         <label for="abilitySelect">Specific Ability</label>
         <select id="abilitySelect"><option value="ALL">All Abilities</option></select>
       </div>
 
-      <div class="filter-block">
-        <span class="filter-label">High-Impact Weapon</span>
-        <div class="seg-row" id="weaponGroup" role="group" aria-label="Weapon filter">
-          <button class="seg-btn active" type="button" data-val="operator">Operator</button>
-          <button class="seg-btn" type="button" data-val="odin">Odin</button>
-          <button class="seg-btn" type="button" data-val="all">Both</button>
+      <div class="drawer-block">
+        <span class="ctrl-lbl">High-Impact Sniper / Heavy Weapon</span>
+        <div class="seg-pills" id="weaponGroup" role="group" aria-label="Weapon filter">
+          <button class="seg-pill active" type="button" data-val="operator">Operator</button>
+          <button class="seg-pill" type="button" data-val="odin">Odin</button>
+          <button class="seg-pill" type="button" data-val="all">Both</button>
         </div>
       </div>
 
-      <div class="rail-caveat">
-        <strong>Spatial Honesty Note:</strong> Plots <em>3D cast origin</em> + <em>aim ray</em> + <em>&plusmn;18&deg; throw uncertainty cone</em> from GRID supplements (final landing spot is not in GRID feeds).
+      <div class="drawer-note">
+        <strong>Spatial Honesty:</strong> Every map silhouette is derived purely from 827,789 real GRID coordinates (zero Riot art). Utility pins plot exact <em>3D cast origin</em>, <em>aim ray</em>, and <em>&plusmn;18&deg; throw uncertainty cones</em>.
       </div>
-    </aside>
+    </div>
 
-    <!-- CENTER DOMINANT PURE-SVG CAD TACTICAL MAP CANVAS -->
-    <section class="sv-canvas-col" aria-label="Interactive Tactical Map">
-      <div class="canvas-topbar">
-        <div>
-          <span id="mapHeadline" class="map-title">ASCENT</span>
-          <span id="mapSubHeadline" class="mono-meta">Cross-axis CAD blueprint · Cast KDE + Uncertainty Cones + Spike Plants</span>
+    <div class="drawer-foot">
+      <button id="drawerResetBtn" class="sv-pill-btn" type="button">Reset All</button>
+      <button id="drawerDoneBtn" class="sv-btn-primary" type="button">Apply &amp; View Map</button>
+    </div>
+  </aside>
+
+  <!-- MAIN 2-COLUMN SPACIOUS BROADCAST WORKSPACE -->
+  <main id="map-workspace" class="sv-workbench">
+    <!-- LEFT HERO (60%): ARCHITECTURAL TACTICAL MAP CANVAS -->
+    <section class="sv-map-card" aria-label="Interactive Tactical Map">
+      <div class="map-card-head">
+        <div class="map-title-group">
+          <h2 id="mapHeadline" class="map-title">Haven</h2>
+          <span id="mapSubHeadline" class="map-subtitle">Cloud9 · Defense · All Phases</span>
         </div>
-        <div class="layer-toggles" role="group" aria-label="Map layer visibility">
-          <label class="layer-chk"><input id="toggleKde" type="checkbox" checked /> KDE</label>
-          <label class="layer-chk"><input id="toggleRays" type="checkbox" checked /> Rays</label>
-          <label class="layer-chk"><input id="toggleCones" type="checkbox" checked /> Cones (&plusmn;18&deg;)</label>
-          <label class="layer-chk"><input id="togglePlants" type="checkbox" checked /> Plants</label>
-          <label class="layer-chk"><input id="toggleOps" type="checkbox" checked /> Op Angles</label>
-          <label class="layer-chk"><input id="toggleSightlines" type="checkbox" checked /> Sightlines</label>
-          <label class="layer-chk"><input id="toggleCallouts" type="checkbox" checked /> Callouts</label>
+        <div class="map-head-right">
+          <button id="layersPopoverBtn" class="sv-pill-btn sm" type="button" aria-expanded="false" aria-controls="layersPopover">
+            Layers
+          </button>
+          <div id="layersPopover" class="layers-popover hidden" role="group" aria-label="Custom map layers">
+            <label class="layer-chk"><input id="toggleKde" type="checkbox" checked /> Heatmap</label>
+            <label class="layer-chk"><input id="toggleRays" type="checkbox" checked /> Aim Rays</label>
+            <label class="layer-chk"><input id="toggleCones" type="checkbox" checked /> &plusmn;18&deg; Throw Cones</label>
+            <label class="layer-chk"><input id="togglePlants" type="checkbox" /> Spike Plants</label>
+            <label class="layer-chk"><input id="toggleOps" type="checkbox" /> Sniper Pins</label>
+            <label class="layer-chk"><input id="toggleSightlines" type="checkbox" /> Kill Sightlines</label>
+            <label class="layer-chk"><input id="toggleCallouts" type="checkbox" checked /> Area Labels</label>
+          </div>
         </div>
       </div>
 
-      <!-- Sharp Coaching Headline Banner -->
-      <div id="primaryHeadlineBar" class="headline-banner" aria-live="polite">
+      <!-- Plain-English Coach Takeaway Banner -->
+      <div id="primaryHeadlineBar" class="coach-takeaway" aria-live="polite">
         Loading verified GRID tactical telemetry...
       </div>
 
-      <!-- Giant Pure-SVG Tactical Map Container -->
-      <div id="tacticalMapFrame" class="map-frame">
-        <div id="mapTooltip" class="map-tooltip hidden" role="status"></div>
-      </div>
-      <div id="mapLegend" class="map-legend">
-        <div class="map-legend-items">
-          <span><i class="dot dot-amber"></i> Placeable</span>
-          <span><i class="dot dot-cone"></i> &plusmn;18&deg; Cone</span>
-          <span><i class="dot dot-plant"></i> Spike Plant</span>
-          <span><i class="dot dot-crimson"></i> Op 0–20s</span>
-          <span><i class="dot dot-teal"></i> Op 20–40s+</span>
-          <span><i class="dot dot-sightline"></i> Kill Sightline</span>
+      <!-- Full-Frame Architectural SVG Map with Floating Apple-Maps Style Controls -->
+      <div id="tacticalMapFrame" class="map-frame" tabindex="0" aria-label="Interactive tactical map canvas. Use plus, minus, or zero keys to zoom and reset.">
+        <!-- Floating Top-Left Contextual Map Lens Capsule -->
+        <div class="map-lens-capsule" role="group" aria-label="Map visual lens">
+          <button class="lens-btn active" type="button" data-lens="utility">Utility</button>
+          <button class="lens-btn" type="button" data-lens="sniper">Sniper</button>
+          <button class="lens-btn" type="button" data-lens="spike">Spike &amp; Sites</button>
         </div>
-        <span>u = game_y*xM + xS · v = game_x*yM + yS</span>
+
+        <!-- Floating Top-Right Inspector Tooltip Card (Outside SVG DOM, Hover + Focus safe) -->
+        <div id="mapTooltip" class="map-tooltip hidden" role="status" aria-live="polite"></div>
+
+        <!-- Floating Bottom-Right Accessible Zoom/Pan Controls -->
+        <div class="map-zoom-island" role="group" aria-label="Map zoom controls">
+          <button id="zoomInBtn" class="zoom-btn" type="button" aria-label="Zoom in" title="Zoom in (+)">+</button>
+          <button id="zoomOutBtn" class="zoom-btn" type="button" aria-label="Zoom out" title="Zoom out (-)">&minus;</button>
+          <button id="zoomResetBtn" class="zoom-btn" type="button" aria-label="Reset map zoom" title="Reset view (0)">Fit</button>
+        </div>
       </div>
 
-      <!-- Bottom Compact Round-Clock Phase Distribution & Evidence Strip -->
-      <div class="bottom-strip">
-        <div class="phase-card">
-          <div class="mini-head">
-            <span>ROUND CLOCK UTILITY DISTRIBUTION</span>
-            <span id="phaseTotalMeta" class="mono-meta">0 casts</span>
-          </div>
-          <div id="phaseBars" class="phase-bars"></div>
+      <!-- Clean Adaptive Legend Strip (Changes to match active lens) -->
+      <div id="mapLegend" class="map-legend"></div>
+
+      <!-- Interactive Round-Clock Scrubber (Click any phase to filter live!) -->
+      <div class="clock-section">
+        <div class="clock-head">
+          <span class="clock-title">Round Clock Breakdown <span class="clock-hint">(click a phase to filter)</span></span>
+          <span id="phaseTotalMeta" class="clock-total">0 casts</span>
         </div>
-        <div class="kpi-row" id="kpiRow"></div>
+        <div id="phaseBars" class="clock-scrubber" role="group" aria-label="Filter by round clock phase"></div>
       </div>
     </section>
 
-    <!-- RIGHT 5-VIEW TACTICAL INTEL PANEL -->
-    <aside class="sv-intel" aria-label="Tactical Evidence Panel">
-      <div class="intel-tabs" role="tablist">
-        <button class="intel-tab active" type="button" role="tab" data-tab="utility" aria-selected="true">Utility</button>
-        <button class="intel-tab" type="button" role="tab" data-tab="operator" aria-selected="false">Operator</button>
-        <button class="intel-tab" type="button" role="tab" data-tab="antistrat" aria-selected="false">Anti-Strat</button>
-        <button class="intel-tab" type="button" role="tab" data-tab="compare" aria-selected="false">Compare</button>
-        <button class="intel-tab" type="button" role="tab" data-tab="audit" aria-selected="false">Audit</button>
-      </div>
+    <!-- RIGHT WORKBENCH (40%): BENTO KPI SUMMARY + 5 COACH TABS -->
+    <aside class="sv-intel-col" aria-label="Tactical Evidence Panel">
+      <!-- Friendly Bento KPI Trio with Traffic-Light Status -->
+      <div class="kpi-bento" id="kpiRow"></div>
 
-      <div id="pane-utility" class="intel-pane active">
-        <div class="pane-caption">Ranked by 95% Wilson LB with Round Win Lift (Placeable prioritized). Click a row to pulse on map.</div>
-        <div id="utilityCards" class="card-stack"></div>
-      </div>
-
-      <div id="pane-operator" class="intel-pane">
-        <div id="operatorSummaryBox" class="op-summary"></div>
-        <h3 class="sub-head">Top Weapon Holders</h3>
-        <div id="operatorPlayers" class="card-stack"></div>
-        <h3 class="sub-head">Round-to-Round Transfers (Player &amp; Agent)</h3>
-        <div id="operatorTransfers" class="transfer-list"></div>
-        <h3 class="sub-head">Agent-to-Agent Weapon Shifts</h3>
-        <div id="operatorAgentTransfers" class="transfer-list"></div>
-      </div>
-
-      <div id="pane-antistrat" class="intel-pane">
-        <div id="timeoutChecklistBox" class="timeout-box"></div>
-        <div class="pane-caption" id="antiStratCaption">Actionable counter-utility prescriptions backed by sample evidence.</div>
-        <div id="antiStratCards" class="card-stack"></div>
-        <div id="briefingHash" class="hash-line">SHA-256: --</div>
-      </div>
-
-      <div id="pane-compare" class="intel-pane">
-        <div class="filter-block">
-          <label for="compareTeamSelect">Compare Active Scope vs Team (JSD)</label>
-          <select id="compareTeamSelect"><option value="Cloud9">Cloud9</option></select>
+      <div class="sv-intel-card">
+        <div class="intel-tabs" role="tablist">
+          <button class="intel-tab active" type="button" role="tab" data-tab="utility" aria-selected="true">Utility</button>
+          <button class="intel-tab" type="button" role="tab" data-tab="operator" aria-selected="false">Sniper</button>
+          <button class="intel-tab" type="button" role="tab" data-tab="antistrat" aria-selected="false">Anti-Strat</button>
+          <button class="intel-tab" type="button" role="tab" data-tab="compare" aria-selected="false">Compare</button>
+          <button class="intel-tab" type="button" role="tab" data-tab="audit" aria-selected="false">Audit</button>
         </div>
-        <div id="compareSummaryBox" class="op-summary"></div>
-        <h3 class="sub-head">Top Spatial Divergences</h3>
-        <div id="compareDivergenceList" class="card-stack"></div>
-      </div>
 
-      <div id="pane-audit" class="intel-pane">
-        <div id="auditDetails" class="audit-box"></div>
-        <h3 class="sub-head">Spike Plant &amp; Retake Hotspots</h3>
-        <div id="plantHotspotsList" class="card-stack"></div>
+        <div id="pane-utility" class="intel-pane active">
+          <div class="pane-caption">Top recurring setups ranked by 95% confidence floor &amp; round win boost. Hover or click any card to spotlight it on the map.</div>
+          <div id="utilityCards" class="card-stack"></div>
+        </div>
+
+        <div id="pane-operator" class="intel-pane">
+          <div id="operatorSummaryBox" class="op-summary"></div>
+          <h3 class="sub-head">Primary Sniper &amp; Heavy Holders</h3>
+          <div id="operatorPlayers" class="card-stack"></div>
+          <div id="operatorTransfersWrap">
+            <h3 class="sub-head">Weapon Handoffs (Player &amp; Agent)</h3>
+            <div id="operatorTransfers" class="transfer-list"></div>
+          </div>
+          <div id="operatorAgentTransfersWrap">
+            <h3 class="sub-head">Cross-Agent Weapon Shifts</h3>
+            <div id="operatorAgentTransfers" class="transfer-list"></div>
+          </div>
+          <div id="operatorEmptyTransferHint" class="friendly-empty hidden"></div>
+        </div>
+
+        <div id="pane-antistrat" class="intel-pane">
+          <div id="timeoutChecklistBox" class="timeout-box"></div>
+          <div class="pane-caption" id="antiStratCaption">Actionable counter-utility plans grounded in match evidence.</div>
+          <div id="antiStratCards" class="card-stack"></div>
+          <div id="briefingHash" class="hash-line">SHA-256: --</div>
+        </div>
+
+        <div id="pane-compare" class="intel-pane">
+          <div class="compare-picker">
+            <label for="compareTeamSelect">Compare Current Scope Against</label>
+            <select id="compareTeamSelect"><option value="Sentinels">Sentinels</option></select>
+          </div>
+          <div id="compareSummaryBox" class="op-summary"></div>
+          <h3 class="sub-head">Biggest Tactical Differences</h3>
+          <div id="compareDivergenceList" class="card-stack"></div>
+        </div>
+
+        <div id="pane-audit" class="intel-pane">
+          <div class="audit-meta-chips">
+            <span id="corpusBadge" class="audit-chip">GRID Aggregate</span>
+            <span id="qualityBadge" class="audit-chip">ok: --%</span>
+            <span id="latencyBadge" class="audit-chip">0 ms</span>
+          </div>
+          <div id="auditDetails" class="audit-box"></div>
+          <h3 class="sub-head">Spike Plant &amp; Retake Hotspots</h3>
+          <div id="plantHotspotsList" class="card-stack"></div>
+        </div>
       </div>
     </aside>
   </main>
 
   <footer class="sv-footer">
-    StrataVal v2.1 (MIT Open Source) · Built with JetBrains PyCharm, JetBrains Air &amp; Junie · Zero raw GRID feeds or Riot images committed.
+    StrataVal v3.0 (MIT Open Source) · Architectural map silhouettes derived from 827,789 GRID coordinates · Built with JetBrains PyCharm, JetBrains Air &amp; Junie · Zero Riot images or raw GRID feeds committed.
     StrataVal isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties.
   </footer>
 
