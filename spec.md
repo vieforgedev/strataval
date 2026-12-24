@@ -1,32 +1,44 @@
-# StrataVal — Spec (v1.0)
+# StrataVal — Spec (v2.0)
 
 ## 1. Problem Statement
-Cloud9 (VCT Americas) and Cloud9 GC (Game Changers NA) coaches spend hours manually scrubbing VODs to locate recurring opponent Sentinel utility setups (*Cypher Trapwires, Killjoy Turrets/Alarmbots, Vyse Walls/Razorvines, Chamber Trademarks*), Operator/Odin economy tendencies, and self-scouting predictability leaks.
+Cloud9 (VCT Americas) and Cloud9 GC (Game Changers NA) coaches spend hours manually scrubbing VODs to locate recurring opponent Sentinel utility setups (*Cypher Trapwires, Killjoy Turrets/Alarmbots, Vyse Shear/Razorvines, Chamber Trademarks*), Operator/Odin economy tendencies, post-plant site preferences, and self-scouting predictability leaks.
 
-**StrataVal** converts compressed GRID VALORANT feeds (`val/*.jsonl.zst`) plus 3D cast/aim supplements (`val-ability-supplements/*.jsonl.zst`) into an **evidence-locked, map-first interactive Tactical Scouting Workbench** with zero technical jargon required.
+**StrataVal v2.0** transforms **all 817 valid GRID VALORANT series (`1,983` finished games, `1,336,610` joined 3D ability casts at `99.7%` `quality=ok`)** across VCT Americas, Masters, and Game Changers into an **evidence-locked, map-first interactive CAD Tactical Scouting Workbench** with zero technical jargon required.
 
 ## 2. Scope & Explicit Non-Goals
-**In Scope (Core Pillars):**
-1. **Utility Placement & Ability Analysis Engine (`core/utility_engine.py`):** Prioritize **Placeable** utility first (`Cypher`, `Killjoy`, `Vyse`, `Chamber`, `Deadlock`, `Sage`), followed by `Recon`, `Smoke`, `Stall`, `Flash`, `Mobility`. Compute 2D map projections (`game_y * xMultiplier + xScalarToAdd`, `game_x * yMultiplier + yScalarToAdd`), callout zone clustering, aim-ray direction summaries (from supplement `view` vectors), and **Wilson 95% lower-bound evidence headlines** (`k/n rounds, p%, LB`).
-2. **Operator & Odin Tendency Profiler (`core/operator_engine.py`):** Track buy/possession frequency at `round-ended-freezetime`, **Glass Cannon (`armor <= 25` / light shield) vs Full Buy (`armor >= 50`)**, **round-to-round weapon transfers across players/agents**, First Blood opening duel conversion, and **Aggressive (`0–20s`) vs Passive Anchor (`20–40s+`)** heatmaps.
-3. **Self-Scouting & Anti-Strat Engine (`core/antistrat_engine.py`):** Automatically audit **Cloud9 (VCT Americas, 45 valid games)** and **Cloud9 GC (Game Changers NA, 21 valid games)** for over-telegraphed setups and emit deterministic, data-backed counter-utility plans (*Sova Recon/Shock, Fade Haunt, KAY/O ZERO/POINT, Raze Paint Shells, Flash+Odin wall-bangs vs Glass Cannon Op*) + 1-click `.md` Coach Briefing export.
-4. **Dynamic Multi-Axis Filtering:** Filter by Mode (`Opponent Scout`, `Self-Scout Cloud9`, `Self-Scout Cloud9 GC`), Team, Map (13 maps), Side (`All / Attack / Defense`), **Time Phase (`All / 0–20s / 20–40s / 40s+`)**, Utility Category, Agent, Player, Ability, Weapon (`Operator / Odin`), and Event Division (`VCT Americas / Masters / Game Changers`).
-5. **Hardened Stdlib Server & Pure-SVG Tactical UI (`server.py`, `web/`):** Map-first 3-zone telestrator UI (`Filter Rail | Giant Pure-SVG Tactical Map | 4-View Intel Panel`), **WCAG 2.1 AA**, zero XSS sinks, `HardenedThreadingHTTPServer` (`10s` socket timeout, CSP, HSTS, `/health`).
+**In Scope (Core Pillars — v2.0):**
+1. **Utility Placement, Win Lift & `±18°` Uncertainty Cones (`core/utility_engine.py`, `core/spatial.py`):**
+   - Prioritize **Placeable** utility first (`Cypher`, `Killjoy`, `Vyse`, `Chamber`, `Deadlock`, `Sage`, `Veto`), followed by `Recon`, `Smoke`, `Stall`, `Flash`, `Mobility`.
+   - Exact cross-axis projection (`u = game_y * xMultiplier + xScalarToAdd`, `v = game_x * yMultiplier + yScalarToAdd`) + O(N + G²) separable 2D binned Gaussian KDE + **advisory `±18°` throw uncertainty cones** for throwable utility (modeling directional spread honestly without claiming exact landing spots).
+   - **Wilson 95% lower-bound ranking** + **Round Win Lift (`round_win_pct - baseline_win_pct`)** on every recurring hotspot.
+2. **Shannon Entropy Predictability, Opponent JSD Comparison & Spike Plant / Retake Engine (`core/predictability_engine.py`):**
+   - **Shannon Predictability Index (`0–100`)** flagging telegraphed setups (`BALANCED / MODERATE / CRITICAL`).
+   - **Symmetric Base-2 Jensen-Shannon Divergence (`JSD ∈ [0, 1]`)** comparing any two teams' spatial callouts and round-clock timing side by side (`Compare` tab).
+   - **Spike Plant Site Clustering** with Attacker Post-Plant Win% and Defender Retake Win%.
+3. **Operator & Odin Tendency Profiler (`core/operator_engine.py`):**
+   - Buy/possession tracking at `round-ended-freezetime`, **Glass Cannon (`armor <= 25` or `<= 5,100 cr` Op / `< 3,900 cr` Odin) vs Full Buy**, **round-to-round weapon transfers**, First Blood opening-duel conversion, and **Aggressive (`0–20s`) vs Passive Anchor (`20–40s+`)** heatmaps.
+4. **Self-Scouting (`Cloud9` & `Cloud9 GC`), 3-Bullet Timeout Checklist & Anti-Strat (`core/antistrat_engine.py`):**
+   - 1-click **Self-Scout Cloud9**, **Self-Scout C9 GC**, and **Opponent Scout** modes with a **15-second 3-Bullet Stage Timeout Checklist** + SHA-256-hashed 1-page Markdown coach briefing (`/api/briefing.md`).
+5. **Complete Category 1 Multi-Axis Filtering & CVD-Safe CAD UI (`server.py`, `web/`):**
+   - Filter by **Division, Team, Compare Team, Map (`13` CAD blueprints), Patch (`32` patches), Team Composition Archetype (`5` archetypes), Side, Round Time Phase (`0–20s / 20–40s / 40s+`), Round Economy Tier (`Pistol / Eco-Half / Full Buy`), Utility Class, Agent (`29`), Specific Ability, Player, and Weapon (`Operator / Odin / Both`)**.
+   - **WCAG AAA Colorblind-Safe (`CVD-Safe`)** toggle via CSS class (zero inline styles), zero XSS `innerHTML` sinks, `HardenedThreadingHTTPServer` (`10s` socket timeout, strict CSP, HSTS, NFKC+BiDi sanitization, `414`/`405` hardening).
 
 **Explicit Non-Goals:**
 - No chatbot/LLM prompt wrapper (pure deterministic visual coaching workbench).
-- No committing raw GRID `.zst`/`.jsonl`/`meta/*.csv` files or Riot map/agent images.
-- No claiming exact ability landing reconstruction (clearly labels **cast position + interpolated aim ray direction** per supplement README).
+- No committing raw GRID `.zst`/`.jsonl`/`meta/*.csv` files, raw `series_id`s, or Riot map/agent images.
+- No claiming deterministic ability landing reconstruction (explicitly models **cast origin + aim ray + `±18°` uncertainty cone**).
 
-## 3. Pre-Mortem (5 Ways This Could Break in Production)
-1. **Axis-Swap Coordinate Bug:** Plotting `game_x * xMultiplier` instead of `game_y * xMultiplier` rotates/mirrors every heatmap outside map bounds -> *Mitigation:* Locked exact cross-axis transform verified on all 13 maps with unit + property tests.
-2. **Small-Sample Illusion (3/3 = 100%):** Raw percentages mislead coaches -> *Mitigation:* Always rank and badge by **Wilson 95% lower bound** and show explicit `k/n rounds`.
-3. **1Hz vs 5Hz Supplement Precision Drift:** VCT Americas 2025 feeds sample movement at 1Hz instead of 5Hz -> *Mitigation:* Surface `sample_rate_hz` quality badges and weight `quality="ok"` separately from `gap_exceeded`.
-4. **Abandoned/Rolled-Back Maps & Multi-Session Files:** `series-!started-game` or `valid: false` series corrupt counts -> *Mitigation:* Quarantine rolled-back `game_id`s, process feed sessions independently, and require `session_valid == True`.
-5. **XSS / Slowloris / GRID Redistribution Leak:** Unsafe `innerHTML`, unbounded HTTP sockets, or stray `.zst`/`.csv` files in Git -> *Mitigation:* Zero `innerHTML` AST fitness test, `10s` socket timeout, `pre_push_check.py` leak guard.
+## 3. Pre-Mortem (7 Failure Modes Locked in Production)
+1. **Axis-Swap Coordinate Bug:** Locked exact cross-axis transform verified on all 13 maps (`[0..1]`).
+2. **Pre-Round Buy-Phase Wrap Bug:** Explicitly tracks `in_freezetime` (`elapsed = 0.0 -> 0–20s`) and discards `in_postround` casts.
+3. **Small-Sample Illusion (`3/3 = 100%`):** Ranked by **Wilson 95% lower bound** with explicit `k/n rounds`.
+4. **Stratified Per-Team Data Starvation:** Stratified per-team quotas prevent Cloud9/C9 GC rows from starving rival teams (`Sentinels`, `G2`, `NRG`, `Shopify Rebellion Gold`, etc.).
+5. **Non-Finite JSON Float Overflow (`1e9999`) & Negative Win Counts:** Strict `parse_constant` + `parse_float` finite checks and `[0, k]` clamped round wins prevent `NaN/Inf` or `Win Lift > 100%`.
+6. **1Hz vs 5Hz Sampling & Rolled-Back Games:** Flags `low_rate_1hz`, quarantines `series-!started-game` / `session_valid == false`.
+7. **XSS / Slowloris / Traversal / GRID Leak:** Zero `innerHTML`, `10s` timeout, double-encoded traversal block, zero-DNS-stall `address_string`, automated MIT clean-room fitness gate.
 
 ## 4. Measurable Acceptance Criteria
 - 100% Python `stdlib` runtime (`0` pip runtime dependencies).
-- Real offline aggregation across valid GRID VALORANT series (`val/` + `val-ability-supplements/`), committed strictly as MIT-safe aggregate JSON + clean-room sample.
-- `ruff check .` = 0, `mypy core/` = 0, `pytest -W error --cov=core --cov-fail-under=80` with **2,000+ deterministic test scenarios**, `audit_test_suite.py` = `100/100`, **AST Mutation Score >= 85%**.
-- Live Playwright 3-viewport proof (`1440x900`, `900x1024`, `390x844`): `0px` horizontal overflow, `0` console/page/HTTP errors.
+- Real offline aggregation across all **817 valid GRID VALORANT series (`1,983` finished games, `1,336,610` casts)**.
+- `ruff check .` = 0, `mypy core/` = 0 (`8` core modules), `pytest -W error --cov=core --cov-fail-under=80` (**4,600+ scenarios including 2,200+ dedicated bad-case adversarial scenarios**), `audit_test_suite.py` = `100/100`, **AST Mutation Score >= 95%** across all 5 core engines.
+- Live Playwright 3-viewport proof (`1440x900`, `900x1024`, `390x844`): `0px` horizontal overflow, `0` console/CSP/HTTP errors.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -30,6 +31,17 @@ def resolve_stl_data_dir(explicit: str | Path | None = None) -> Path | None:
     return None
 
 
+def _reject_nonfinite(tok: str) -> Any:
+    raise ValueError(f"Non-finite JSON numeric constant rejected: {tok}")
+
+
+def _strict_float(tok: str) -> float:
+    val = float(tok)
+    if not math.isfinite(val):
+        raise ValueError(f"Non-finite JSON float overflow rejected: {tok}")
+    return val
+
+
 def _decode_json_line(raw: bytes | str) -> dict[str, Any]:
     if isinstance(raw, bytes):
         if len(raw) > MAX_LINE_BYTES:
@@ -39,20 +51,21 @@ def _decode_json_line(raw: bytes | str) -> dict[str, Any]:
         if len(raw.encode("utf-8")) > MAX_LINE_BYTES:
             raise ValueError(f"JSONL line exceeds {MAX_LINE_BYTES} byte safety cap")
         text = raw
-    parsed = json.loads(text)
+    parsed = json.loads(text, parse_constant=_reject_nonfinite, parse_float=_strict_float)
     if not isinstance(parsed, dict):
         raise ValueError("Expected JSON object envelope per JSONL line")
     return parsed
 
 
-def _read_bounded_lines(stream: Any) -> Iterator[bytes]:
+def _read_bounded_lines(stream: Any, max_line_bytes: int = MAX_LINE_BYTES) -> Iterator[bytes]:
+    limit = max(1, int(max_line_bytes))
     while True:
-        chunk = stream.readline(MAX_LINE_BYTES + 1)
+        chunk = stream.readline(limit + 1)
         if not chunk:
             break
         raw = chunk.encode("utf-8") if isinstance(chunk, str) else chunk
-        if len(raw) > MAX_LINE_BYTES:
-            raise ValueError(f"Decompressed JSONL line exceeds {MAX_LINE_BYTES} byte limit")
+        if len(raw) > limit:
+            raise ValueError(f"Decompressed JSONL line exceeds {limit} byte limit")
         yield raw
 
 

@@ -97,6 +97,33 @@ def infer_aim_ray_endpoint(
     return eu, ev
 
 
+def infer_uncertainty_cone(
+    u: float,
+    v: float,
+    du: float,
+    dv: float,
+    ray_length: float = 0.115,
+    half_angle_deg: float = 18.0,
+) -> tuple[tuple[float, float], tuple[float, float], tuple[float, float]]:
+    """Return 3 clamped vertices of a +/-half_angle_deg advisory throw uncertainty cone.
+
+    Explicitly models directional spread rather than claiming deterministic landing spots.
+    """
+    norm = math.hypot(du, dv)
+    su = max(0.0, min(1.0, u))
+    sv = max(0.0, min(1.0, v))
+    if norm <= 1e-6 or ray_length <= 0.0:
+        return (su, sv), (su, sv), (su, sv)
+    ux, uy = du / norm, dv / norm
+    rad = math.radians(max(1.0, min(60.0, half_angle_deg)))
+    c, s = math.cos(rad), math.sin(rad)
+    lu = max(0.0, min(1.0, su + (ux * c - uy * s) * ray_length))
+    lv = max(0.0, min(1.0, sv + (ux * s + uy * c) * ray_length))
+    ru = max(0.0, min(1.0, su + (ux * c + uy * s) * ray_length))
+    rv = max(0.0, min(1.0, sv + (-ux * s + uy * c) * ray_length))
+    return (round(su, 4), round(sv, 4)), (round(lu, 4), round(lv, 4)), (round(ru, 4), round(rv, 4))
+
+
 def euclidean_2d(u1: float, v1: float, u2: float, v2: float) -> float:
     """Flat Euclidean distance in normalized 2D map coordinates (never Haversine)."""
     return math.hypot(u1 - u2, v1 - v2)
@@ -136,19 +163,51 @@ def compute_kde_grid(
     inv_two_sig2 = 1.0 / (2.0 * bandwidth * bandwidth)
     step = 1.0 / grid_size
     max_val = 0.0
-    for r in range(grid_size):
-        cy = (r + 0.5) * step
-        row = grid[r]
-        for c in range(grid_size):
-            cx = (c + 0.5) * step
-            acc = 0.0
-            for pu, pv in points:
-                d2 = (pu - cx) * (pu - cx) + (pv - cy) * (pv - cy)
-                if d2 <= 9.0 * bandwidth * bandwidth:
-                    acc += math.exp(-d2 * inv_two_sig2)
-            row[c] = acc
-            if acc > max_val:
-                max_val = acc
+    if len(points) > 64:
+        # O(N + G^2 * R) separable 2D Gaussian convolution over binned histogram
+        hist = [[0.0 for _ in range(grid_size)] for _ in range(grid_size)]
+        for pu, pv in points:
+            c = min(grid_size - 1, max(0, int(pu * grid_size)))
+            r = min(grid_size - 1, max(0, int(pv * grid_size)))
+            hist[r][c] += 1.0
+        radius = min(grid_size - 1, max(1, int(math.ceil(3.0 * bandwidth * grid_size))))
+        kernel = [math.exp(-((d * step) ** 2) * inv_two_sig2) for d in range(-radius, radius + 1)]
+        tmp = [[0.0 for _ in range(grid_size)] for _ in range(grid_size)]
+        for r in range(grid_size):
+            src = hist[r]
+            dst = tmp[r]
+            for c in range(grid_size):
+                val = src[c]
+                if val == 0.0:
+                    continue
+                for k_col in range(max(0, c - radius), min(grid_size, c + radius + 1)):
+                    dst[k_col] += val * kernel[k_col - c + radius]
+        for r in range(grid_size):
+            r0 = max(0, r - radius)
+            r1 = min(grid_size, r + radius + 1)
+            for c in range(grid_size):
+                val = tmp[r][c]
+                if val == 0.0:
+                    continue
+                for k_row in range(r0, r1):
+                    nv = grid[k_row][c] + val * kernel[k_row - r + radius]
+                    grid[k_row][c] = nv
+                    if nv > max_val:
+                        max_val = nv
+    else:
+        for r in range(grid_size):
+            cy = (r + 0.5) * step
+            row = grid[r]
+            for c in range(grid_size):
+                cx = (c + 0.5) * step
+                acc = 0.0
+                for pu, pv in points:
+                    d2 = (pu - cx) * (pu - cx) + (pv - cy) * (pv - cy)
+                    if d2 <= 9.0 * bandwidth * bandwidth:
+                        acc += math.exp(-d2 * inv_two_sig2)
+                row[c] = acc
+                if acc > max_val:
+                    max_val = acc
 
     if max_val > 0.0:
         for r in range(grid_size):

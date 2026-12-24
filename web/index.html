@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StrataVal — VALORANT &amp; Game Changers Tactical Map Workbench</title>
+  <title>StrataVal v2.0 — VALORANT &amp; Game Changers Tactical Map Workbench</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -23,8 +23,8 @@
         </svg>
       </div>
       <div>
-        <h1 class="sv-title">STRATAVAL</h1>
-        <p class="sv-sub">VALORANT &amp; Game Changers Tactical Telestrator · Utility Placement &amp; Operator Profiler</p>
+        <h1 class="sv-title">STRATAVAL <span class="sv-ver">v2.0</span></h1>
+        <p class="sv-sub">VALORANT &amp; Game Changers Tactical Telestrator · Utility Placement, Uncertainty Cones, JSD &amp; Operator Profiler</p>
       </div>
     </div>
 
@@ -38,6 +38,7 @@
       <span id="corpusBadge" class="sv-chip chip-teal">GRID Aggregate</span>
       <span id="qualityBadge" class="sv-chip chip-slate">ok: --%</span>
       <span id="latencyBadge" class="sv-chip chip-slate">0 ms</span>
+      <button id="cvdToggleBtn" class="sv-btn sv-btn-slate" type="button" aria-pressed="false" title="Toggle WCAG AAA Colorblind-Safe Palette">CVD-Safe</button>
       <button id="exportMdBtn" class="sv-btn sv-btn-crimson" type="button">Export .md</button>
     </div>
   </header>
@@ -65,6 +66,30 @@
         <select id="mapSelect"></select>
       </div>
 
+      <div class="filter-grid-2">
+        <div class="filter-block">
+          <label for="patchSelect">Patch</label>
+          <select id="patchSelect"><option value="ALL">All Patches</option></select>
+        </div>
+        <div class="filter-block">
+          <label for="categorySelect">Utility Class</label>
+          <select id="categorySelect">
+            <option value="PLACEABLE" selected>Placeable (#1)</option>
+            <option value="ALL">All Classes</option>
+            <option value="RECON">Recon / Info</option>
+            <option value="SMOKE">Smokes</option>
+            <option value="STALL">Stall / Molly</option>
+            <option value="FLASH">Flashes</option>
+            <option value="MOBILITY">Mobility</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <label for="compSelect">Team Composition</label>
+        <select id="compSelect"><option value="ALL">All Compositions</option></select>
+      </div>
+
       <div class="filter-block">
         <span class="filter-label">Side</span>
         <div class="seg-row" id="sideGroup" role="group" aria-label="Side filter">
@@ -85,31 +110,29 @@
       </div>
 
       <div class="filter-block">
-        <label for="categorySelect">Utility Class (Placeable #1)</label>
-        <select id="categorySelect">
-          <option value="PLACEABLE" selected>Placeable (Wires/Turrets/Walls)</option>
-          <option value="ALL">All Utility Classes</option>
-          <option value="RECON">Recon / Info</option>
-          <option value="SMOKE">Smokes / Vision</option>
-          <option value="STALL">Reactive Stall / Molly</option>
-          <option value="FLASH">Flashes / Blinds</option>
-          <option value="MOBILITY">Mobility / Entry</option>
-        </select>
+        <span class="filter-label">Round Economy Tier</span>
+        <div class="seg-row seg-4" id="ecoGroup" role="group" aria-label="Round economy tier filter">
+          <button class="seg-btn active" type="button" data-val="ALL">All</button>
+          <button class="seg-btn" type="button" data-val="pistol">Pistol</button>
+          <button class="seg-btn" type="button" data-val="eco_half">Eco/Half</button>
+          <button class="seg-btn" type="button" data-val="full_buy">Full</button>
+        </div>
       </div>
 
-      <div class="filter-block">
-        <label for="agentSelect">Agent</label>
-        <select id="agentSelect"><option value="ALL">All Agents</option></select>
+      <div class="filter-grid-2">
+        <div class="filter-block">
+          <label for="agentSelect">Agent</label>
+          <select id="agentSelect"><option value="ALL">All Agents</option></select>
+        </div>
+        <div class="filter-block">
+          <label for="playerSelect">Player</label>
+          <select id="playerSelect"><option value="ALL">All Players</option></select>
+        </div>
       </div>
 
       <div class="filter-block">
         <label for="abilitySelect">Specific Ability</label>
         <select id="abilitySelect"><option value="ALL">All Abilities</option></select>
-      </div>
-
-      <div class="filter-block">
-        <label for="playerSelect">Player</label>
-        <select id="playerSelect"><option value="ALL">All Players</option></select>
       </div>
 
       <div class="filter-block">
@@ -122,20 +145,22 @@
       </div>
 
       <div class="rail-caveat">
-        <strong>Spatial Honesty Note:</strong> Markers plot <em>interpolated 3D cast position</em> + <em>aim ray direction</em> from GRID supplements (final landing spot is not in GRID feeds).
+        <strong>Spatial Honesty Note:</strong> Plots <em>3D cast origin</em> + <em>aim ray</em> + <em>&plusmn;18&deg; throw uncertainty cone</em> from GRID supplements (final landing spot is not in GRID feeds).
       </div>
     </aside>
 
-    <!-- CENTER DOMINANT PURE-SVG TACTICAL MAP CANVAS -->
+    <!-- CENTER DOMINANT PURE-SVG CAD TACTICAL MAP CANVAS -->
     <section class="sv-canvas-col" aria-label="Interactive Tactical Map">
       <div class="canvas-topbar">
         <div>
           <span id="mapHeadline" class="map-title">ASCENT</span>
-          <span id="mapSubHeadline" class="mono-meta">Cross-axis blueprint · Cast KDE + Aim Rays + Sniper Angles</span>
+          <span id="mapSubHeadline" class="mono-meta">Cross-axis CAD blueprint · Cast KDE + Uncertainty Cones + Spike Plants</span>
         </div>
         <div class="layer-toggles" role="group" aria-label="Map layer visibility">
-          <label class="layer-chk"><input id="toggleKde" type="checkbox" checked /> KDE Heat</label>
-          <label class="layer-chk"><input id="toggleRays" type="checkbox" checked /> Aim Rays</label>
+          <label class="layer-chk"><input id="toggleKde" type="checkbox" checked /> KDE</label>
+          <label class="layer-chk"><input id="toggleRays" type="checkbox" checked /> Rays</label>
+          <label class="layer-chk"><input id="toggleCones" type="checkbox" checked /> Cones (&plusmn;18&deg;)</label>
+          <label class="layer-chk"><input id="togglePlants" type="checkbox" checked /> Plants</label>
           <label class="layer-chk"><input id="toggleOps" type="checkbox" checked /> Op Angles</label>
           <label class="layer-chk"><input id="toggleCallouts" type="checkbox" checked /> Callouts</label>
         </div>
@@ -153,10 +178,12 @@
       <div id="mapLegend" class="map-legend">
         <div class="map-legend-items">
           <span><i class="dot dot-amber"></i> Placeable Utility</span>
+          <span><i class="dot dot-cone"></i> &plusmn;18&deg; Throw Cone</span>
+          <span><i class="dot dot-plant"></i> Spike Plant</span>
           <span><i class="dot dot-crimson"></i> Op 0–20s Aggro</span>
           <span><i class="dot dot-teal"></i> Op 20–40s+ Anchor</span>
         </div>
-        <span>Cross-axis SVG blueprint: u = game_y*xM + xS · v = game_x*yM + yS</span>
+        <span>u = game_y*xM + xS · v = game_x*yM + yS</span>
       </div>
 
       <!-- Bottom Compact Round-Clock Phase Distribution & Evidence Strip -->
@@ -172,17 +199,18 @@
       </div>
     </section>
 
-    <!-- RIGHT 4-VIEW TACTICAL INTEL PANEL -->
+    <!-- RIGHT 5-VIEW TACTICAL INTEL PANEL -->
     <aside class="sv-intel" aria-label="Tactical Evidence Panel">
       <div class="intel-tabs" role="tablist">
         <button class="intel-tab active" type="button" role="tab" data-tab="utility" aria-selected="true">Utility</button>
         <button class="intel-tab" type="button" role="tab" data-tab="operator" aria-selected="false">Operator</button>
         <button class="intel-tab" type="button" role="tab" data-tab="antistrat" aria-selected="false">Anti-Strat</button>
-        <button class="intel-tab" type="button" role="tab" data-tab="audit" aria-selected="false">Data Audit</button>
+        <button class="intel-tab" type="button" role="tab" data-tab="compare" aria-selected="false">Compare</button>
+        <button class="intel-tab" type="button" role="tab" data-tab="audit" aria-selected="false">Audit</button>
       </div>
 
       <div id="pane-utility" class="intel-pane active">
-        <div class="pane-caption">Ranked by 95% Wilson lower bound (Placeable prioritized). Click a row to pulse on map.</div>
+        <div class="pane-caption">Ranked by 95% Wilson LB with Round Win Lift (Placeable prioritized). Click a row to pulse on map.</div>
         <div id="utilityCards" class="card-stack"></div>
       </div>
 
@@ -195,19 +223,32 @@
       </div>
 
       <div id="pane-antistrat" class="intel-pane">
+        <div id="timeoutChecklistBox" class="timeout-box"></div>
         <div class="pane-caption" id="antiStratCaption">Actionable counter-utility prescriptions backed by sample evidence.</div>
         <div id="antiStratCards" class="card-stack"></div>
         <div id="briefingHash" class="hash-line">SHA-256: --</div>
       </div>
 
+      <div id="pane-compare" class="intel-pane">
+        <div class="filter-block">
+          <label for="compareTeamSelect">Compare Active Scope vs Team (JSD)</label>
+          <select id="compareTeamSelect"><option value="Cloud9">Cloud9</option></select>
+        </div>
+        <div id="compareSummaryBox" class="op-summary"></div>
+        <h3 class="sub-head">Top Spatial Divergences</h3>
+        <div id="compareDivergenceList" class="card-stack"></div>
+      </div>
+
       <div id="pane-audit" class="intel-pane">
         <div id="auditDetails" class="audit-box"></div>
+        <h3 class="sub-head">Spike Plant &amp; Retake Hotspots</h3>
+        <div id="plantHotspotsList" class="card-stack"></div>
       </div>
     </aside>
   </main>
 
   <footer class="sv-footer">
-    StrataVal (MIT Open Source) · Built with JetBrains PyCharm, JetBrains Air &amp; Junie · Zero raw GRID feeds or Riot images committed.
+    StrataVal v2.0 (MIT Open Source) · Built with JetBrains PyCharm, JetBrains Air &amp; Junie · Zero raw GRID feeds or Riot images committed.
     StrataVal isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties.
   </footer>
 

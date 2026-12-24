@@ -189,16 +189,20 @@ def query_utility_insights(
     player: str = "ALL",
     ability: str = "ALL",
     division: str = "ALL",
+    patch: str = "ALL",
+    comp: str = "ALL",
+    eco_tier: str = "ALL",
     grid_size: int = 24,
     bandwidth: float = 0.075,
     top_n: int = 18,
 ) -> dict[str, Any]:
-    """Filter aggregate utility clusters and return ranked Wilson-scored evidence + KDE heatmap."""
+    """Filter aggregate utility clusters and return ranked Wilson-scored evidence, Win Lift & KDE."""
     cat_key = category.upper().strip()
     map_key = map_name.lower().strip() if map_name != "ALL" else "ALL"
     side_key = side.lower().strip() if side != "ALL" else "ALL"
     ab_key = normalize_ability_id(ability) if ability != "ALL" else "ALL"
     ag_key = agent.lower().strip() if agent != "ALL" else "ALL"
+    eco_key = eco_tier.lower().strip() if eco_tier != "ALL" else "ALL"
 
     matched: list[dict[str, Any]] = []
     phase_totals = {"0-20s": 0, "20-40s": 0, "40s+": 0}
@@ -212,6 +216,12 @@ def query_utility_insights(
         if side_key != "ALL" and rec.get("side", "").lower() != side_key:
             continue
         if division != "ALL" and rec.get("division") != division:
+            continue
+        if patch != "ALL" and rec.get("patch", "unknown") != patch:
+            continue
+        if comp != "ALL" and rec.get("comp", "") != comp:
+            continue
+        if eco_key != "ALL" and rec.get("eco_tier", "full_buy").lower() != eco_key:
             continue
         if ag_key != "ALL" and rec.get("agent", "").lower() != ag_key:
             continue
@@ -233,18 +243,23 @@ def query_utility_insights(
     # Aggregate matched rows by (team, map, side, ability, callout, phase) for sharp coaching cards
     grouped: dict[tuple[str, str, str, str, str, str], dict[str, Any]] = {}
     kde_points: list[tuple[float, float]] = []
+    callout_dist: dict[str, int] = {}
     total_casts = 0
     total_rounds_pool = 0
     ok_quality_casts = 0
 
     for rec in matched:
-        casts = int(rec.get("casts", 0))
-        r_seen = int(rec.get("rounds_with_cast", casts))
+        casts = max(0, int(rec.get("casts", 0)))
+        r_seen = max(0, int(rec.get("rounds_with_cast", casts)))
         r_tot = max(r_seen, int(rec.get("total_rounds", r_seen)))
-        ok_q = int(rec.get("quality_ok_casts", casts))
+        r_wins = max(0, min(r_seen, int(rec.get("round_wins", 0))))
+        t_wins = max(0, min(r_tot, int(rec.get("team_round_wins", 0))))
+        ok_q = max(0, min(casts, int(rec.get("quality_ok_casts", casts))))
         total_casts += casts
         ok_quality_casts += ok_q
         total_rounds_pool += r_tot
+        co_lbl = str(rec.get("callout") or "Map Zone")
+        callout_dist[co_lbl] = callout_dist.get(co_lbl, 0) + casts
 
         u = float(rec.get("u", 0.5))
         v = float(rec.get("v", 0.5))
@@ -277,6 +292,9 @@ def query_utility_insights(
                 "casts": 0,
                 "rounds_with_cast": 0,
                 "total_rounds": 0,
+                "round_wins": 0,
+                "team_round_wins": 0,
+                "has_win_data": False,
                 "su": 0.0,
                 "sv": 0.0,
                 "sdu": 0.0,
@@ -288,6 +306,10 @@ def query_utility_insights(
         g["casts"] += casts
         g["rounds_with_cast"] += r_seen
         g["total_rounds"] += r_tot
+        if "round_wins" in rec and "team_round_wins" in rec:
+            g["round_wins"] += r_wins
+            g["team_round_wins"] += t_wins
+            g["has_win_data"] = True
         g["su"] += u * casts
         g["sv"] += v * casts
         du = float(rec.get("mean_aim_du", 0.0))
@@ -318,10 +340,18 @@ def query_utility_insights(
             if rn > 1e-6:
                 adu, adv = rx / rn, ry / rn
         players_sorted = sorted(g["players"])
+        win_pct: float | None = None
+        baseline_win_pct: float | None = None
+        win_lift_pct: float | None = None
+        if g["has_win_data"] and k_rounds > 0 and denom_rounds > 0:
+            win_pct = round(100.0 * g["round_wins"] / k_rounds, 1)
+            baseline_win_pct = round(100.0 * g["team_round_wins"] / denom_rounds, 1)
+            win_lift_pct = round(win_pct - baseline_win_pct, 1)
+        lift_suffix = f", Win Lift {win_lift_pct:+.1f}%" if win_lift_pct is not None else ""
         headline = (
             f"{g['team']} casts {g['ability_name']} at {g['callout']} in "
             f"{round(p_hat * 100)}% of {g['side'].title()} rounds "
-            f"({k_rounds}/{denom_rounds} rounds, Wilson LB {round(lo * 100)}%)"
+            f"({k_rounds}/{denom_rounds} rounds, Wilson LB {round(lo * 100)}%{lift_suffix})"
         )
         cards.append(
             {
@@ -343,6 +373,9 @@ def query_utility_insights(
                 "rate_pct": round(p_hat * 100.0, 1),
                 "wilson_lb_pct": round(lo * 100.0, 1),
                 "wilson_ub_pct": round(hi * 100.0, 1),
+                "round_win_pct": win_pct,
+                "baseline_win_pct": baseline_win_pct,
+                "win_lift_pct": win_lift_pct,
                 "u": round(cu, 4),
                 "v": round(cv, 4),
                 "mean_aim_du": round(adu, 4),
@@ -370,13 +403,17 @@ def query_utility_insights(
             "player": player,
             "ability": ab_key,
             "division": division,
+            "patch": patch,
+            "comp": comp,
+            "eco_tier": eco_key,
         },
         "total_casts": total_casts,
         "total_clusters": len(cards),
         "quality_ok_pct": quality_pct,
+        "callout_distribution": callout_dist,
         "phase_totals": phase_totals,
         "category_counts": cat_counts,
         "kde_grid": kde_grid,
         "clusters": top_cards,
-        "note": "Cast position + interpolated aim ray direction from GRID supplement (exact landing spot is NOT recorded by GRID).",
+        "note": "Cast position + interpolated aim ray & +/-18 deg uncertainty cone from GRID supplement (exact landing spot is NOT recorded by GRID).",
     }

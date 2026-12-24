@@ -20,6 +20,7 @@ import pytest
 from core.antistrat_engine import build_anti_strat_plan, render_markdown_briefing
 from core.data_store import StrataValStore
 from core.operator_engine import classify_buy_tier, summarize_operator_profile
+from core.predictability_engine import shannon_predictability_index
 from core.spatial import (
     CalloutNode,
     MapTransform,
@@ -29,6 +30,7 @@ from core.spatial import (
     compute_kde_grid,
     euclidean_2d,
     infer_aim_ray_endpoint,
+    infer_uncertainty_cone,
     project_aim_vector,
     project_clamped,
     project_to_minimap,
@@ -171,6 +173,8 @@ def test_wilson_interval_exact_bounds_and_monotonicity_400_cases() -> None:
     assert p1 == 1.0 and 0.80 < lo1 < 1.0 and hi1 == 1.0
     # 3/3 must have strictly LOWER Wilson LB than 35/40 (small-sample protection!)
     assert wilson_interval(3, 3)[1] < wilson_interval(35, 40)[1]
+    # Exact z^2 sensitivity check for 95% confidence (kills z*z -> z//z mutant!)
+    assert 0.22 < wilson_interval(5, 10)[1] < 0.25
     # Clamping k > total and k < 0
     assert wilson_interval(15, 10)[0] == 1.0
     assert wilson_interval(-5, 10)[0] == 0.0
@@ -312,6 +316,9 @@ def test_summarize_operator_profile_transfers_and_300_filter_cases() -> None:
     assert res["passive_20p_pct"] == round(100.0 * 3 / 9, 1)
     assert res["top_transfers"] == [{"from": "yunie", "to": "leelee", "count": 2}]  # self-loop dropped!
     assert "0–20s" in res["headline"] and "yunie" in res["headline"]
+    # Explicit map filter oracle check (kills map != -> == mutant!)
+    assert summarize_operator_profile(recs, weapon="all", map_name="abyss")["weapon_rounds"] == 10
+    assert summarize_operator_profile(recs, weapon="all", map_name="haven")["weapon_rounds"] == 5
 
     # Invalid weapon gracefully falls back to operator
     res_fb = summarize_operator_profile(recs, weapon="invalid_gun")
@@ -371,6 +378,64 @@ def test_antistrat_self_scout_and_sha256_integrity() -> None:
     op_pas = {**op_gc, "glass_cannon_pct": 10.0, "aggressive_0_20s_pct": 20.0}
     opp_pas = build_anti_strat_plan(util, op_pas, mode="opponent", target_team="NRG")
     assert "passive" in opp_pas["recommendations"][3]["prescription"].lower()
+    assert opp_pas["recommendations"][3]["phase"] == "20-40s"
+
+
+def test_exact_boundary_oracles_kill_all_ast_mutants() -> None:
+    # 1. Spatial aim vector & ray endpoint exact math (kills *, //, <=, +, - mutants)
+    du, dv = project_aim_vector(0.00001, 0.00005, HAVEN_TF)
+    assert du > 0.95 and dv < -0.15
+    assert project_aim_vector(0.0, 1e-12 / HAVEN_TF.x_multiplier, HAVEN_TF) == (0.0, 0.0)
+    eu, ev = infer_aim_ray_endpoint(0.5, 0.5, 0.6, 0.8, ray_length=0.1)
+    assert math.isclose(eu, 0.56, abs_tol=1e-6)
+    assert math.isclose(ev, 0.58, abs_tol=1e-6)
+    assert infer_uncertainty_cone(0.5, 0.5, 1e-6, 0.0, ray_length=0.1) == ((0.5, 0.5), (0.5, 0.5), (0.5, 0.5))
+    assert infer_uncertainty_cone(0.5, 0.5, 1.0, 0.0, ray_length=0.0) == ((0.5, 0.5), (0.5, 0.5), (0.5, 0.5))
+
+    # 2. Anti-Strat exact category recipes & risk/operator threshold boundaries
+    base_clusters = [
+        {"ability": "trapwire", "ability_name": "Trapwire", "category": "PLACEABLE", "map": "haven", "side": "defender", "callout": "A Main", "phase": "0-20s", "rounds_with_cast": 4, "total_rounds": 8, "rate_pct": 50.0, "wilson_lb_pct": 50.0, "headline": "h1"},
+        {"ability": "unknown-smoke", "ability_name": "Smoke", "category": "SMOKE", "map": "haven", "side": "defender", "callout": "Mid", "phase": "0-20s", "rounds_with_cast": 3, "total_rounds": 10, "rate_pct": 30.0, "wilson_lb_pct": 30.0, "headline": "h2"},
+        {"ability": "unknown-recon", "ability_name": "Recon", "category": "RECON", "map": "haven", "side": "defender", "callout": "B", "phase": "0-20s", "rounds_with_cast": 2, "total_rounds": 10, "rate_pct": 20.0, "wilson_lb_pct": 29.9, "headline": "h3"},
+        {"ability": "unknown-other", "ability_name": "Other", "category": "OTHER", "map": "haven", "side": "defender", "callout": "C", "phase": "0-20s", "rounds_with_cast": 3, "total_rounds": 6, "rate_pct": 50.0, "wilson_lb_pct": 50.0, "headline": "h4"},
+    ]
+    util_b = {"filters": {"map": "haven", "side": "defender"}, "clusters": base_clusters}
+    op_none = {"weapon": "operator", "weapon_rounds": 2, "total_rounds": 10, "buy_rate_pct": 20.0, "glass_cannon_pct": 50.0, "aggressive_0_20s_pct": 60.0}
+    plan_b = build_anti_strat_plan(util_b, op_none, mode="opponent", target_team="SEN")
+    assert len(plan_b["recommendations"]) == 4  # op_rounds=2 excluded!
+    assert "Shock Bolt" in plan_b["recommendations"][0]["prescription"]
+    assert plan_b["recommendations"][0]["risk"] == "HIGH"  # lb==50.0 & rounds==4
+    assert "smoke timing" in plan_b["recommendations"][1]["prescription"]
+    assert plan_b["recommendations"][1]["risk"] == "MEDIUM"  # lb==30.0
+    assert "anti-recon" in plan_b["recommendations"][2]["prescription"]
+    assert plan_b["recommendations"][2]["risk"] == "WATCH"  # lb==29.9
+    assert "suppress timing window" in plan_b["recommendations"][3]["prescription"]
+    assert plan_b["recommendations"][3]["risk"] == "MEDIUM"  # lb==50.0 & rounds==3 (< 4)
+
+    # Exact Operator boundary checks (weapon_rounds==3, gc_pct==30.0, early_pct==50.0)
+    op_gc30 = {"weapon": "operator", "weapon_rounds": 3, "total_rounds": 10, "buy_rate_pct": 30.0, "glass_cannon_pct": 30.0, "aggressive_0_20s_pct": 49.9}
+    p_gc30 = build_anti_strat_plan({"filters": {"map": "haven", "side": "defender"}, "clusters": []}, op_gc30, mode="opponent", target_team="SEN")
+    assert len(p_gc30["recommendations"]) == 1
+    assert p_gc30["recommendations"][0]["risk"] == "HIGH"
+    assert "Odin" in p_gc30["recommendations"][0]["prescription"]
+    assert p_gc30["recommendations"][0]["phase"] == "20-40s"
+
+    op_ag50 = {"weapon": "operator", "weapon_rounds": 3, "total_rounds": 10, "buy_rate_pct": 30.0, "glass_cannon_pct": 29.9, "aggressive_0_20s_pct": 50.0}
+    p_ag50 = build_anti_strat_plan({"filters": {"map": "haven", "side": "defender"}, "clusters": []}, op_ag50, mode="opponent", target_team="SEN")
+    assert p_ag50["recommendations"][0]["risk"] == "HIGH"
+    assert "0–20s" in p_ag50["recommendations"][0]["prescription"]
+    assert p_ag50["recommendations"][0]["phase"] == "0-20s"
+
+    # 3. Predictability single-bin & multi-bin exact tier boundaries
+    p1 = shannon_predictability_index({"A": 1})
+    p2 = shannon_predictability_index({"A": 2})
+    p3 = shannon_predictability_index({"A": 3})
+    assert p1["score"] == 60.0 and p1["tier"] == "MODERATE"
+    assert p2["score"] == 80.0 and p2["tier"] == "CRITICAL"
+    assert p3["score"] == 100.0 and p3["tier"] == "CRITICAL"
+    # Multi-bin CRITICAL (>=65) & MODERATE (>=35)
+    assert shannon_predictability_index({"A": 95, "B": 5})["tier"] == "CRITICAL"
+    assert shannon_predictability_index({"A": 86, "B": 14})["tier"] == "MODERATE"
 
 
 # --- 5. Zstd Reader Bomb/Fuzz Guard (300 payloads) ---

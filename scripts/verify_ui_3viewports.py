@@ -54,16 +54,33 @@ def main() -> int:
                 interactive_ok = True
                 if label == "desktop":
                     page.click('button.mode-btn[data-mode="self_c9"]')
-                    page.wait_for_timeout(450)
+                    page.wait_for_timeout(350)
+                    has_timeout = page.locator("#timeoutChecklistBox .timeout-item").count() >= 1
+                    page.click('button.intel-tab[data-tab="compare"]')
+                    page.wait_for_timeout(250)
+                    has_jsd = page.locator("#compareSummaryBox .jsd-metric").count() == 4
                     page.click('button.intel-tab[data-tab="operator"]')
-                    page.wait_for_timeout(250)
+                    page.wait_for_timeout(200)
+                    page.click('button.intel-tab[data-tab="audit"]')
+                    page.wait_for_timeout(200)
+                    page.click("#cvdToggleBtn")
+                    page.wait_for_timeout(200)
+                    cvd_active = bool(page.evaluate("document.body.classList.contains('cvd-safe')"))
+                    page.click("#cvdToggleBtn")
                     page.click('button.mode-btn[data-mode="self_c9_gc"]')
-                    page.wait_for_timeout(450)
-                    page.click('button.intel-tab[data-tab="utility"]')
+                    page.wait_for_timeout(350)
+                    page.click('#ecoGroup button[data-val="full_buy"]')
                     page.wait_for_timeout(250)
+                    page.click('button.intel-tab[data-tab="utility"]')
+                    page.wait_for_timeout(200)
                     has_svg = page.locator("#tacticalMapFrame svg").count() == 1
+                    has_cad_layers = (
+                        page.locator("#layer-cad-grid").count() == 1
+                        and page.locator("#layer-sites").count() == 1
+                        and page.locator("#layer-cones").count() == 1
+                    )
                     has_headline = len((page.locator("#primaryHeadlineBar").text_content() or "").strip()) > 10
-                    interactive_ok = has_svg and has_headline
+                    interactive_ok = has_svg and has_cad_layers and has_headline and has_timeout and has_jsd and cvd_active
 
                 overflow_px = int(page.evaluate("Math.max(0, document.documentElement.scrollWidth - window.innerWidth)"))
                 page.close()

@@ -38,6 +38,8 @@ def summarize_operator_profile(
     player: str = "ALL",
     agent: str = "ALL",
     division: str = "ALL",
+    patch: str = "ALL",
+    comp: str = "ALL",
 ) -> dict[str, Any]:
     """Filter aggregate Operator/Odin telemetry rows and build coach-ready sniper evidence."""
     w_key = weapon.lower().strip()
@@ -59,6 +61,10 @@ def summarize_operator_profile(
         if agent != "ALL" and rec.get("agent") != agent.lower():
             continue
         if division != "ALL" and rec.get("division") != division:
+            continue
+        if patch != "ALL" and rec.get("patch", "unknown") != patch:
+            continue
+        if comp != "ALL" and rec.get("comp", "") != comp:
             continue
         filtered.append(rec)
 

@@ -160,6 +160,15 @@ def build_anti_strat_plan(
             }
         )
 
+    timeout_checklist: list[str] = []
+    for idx, rec in enumerate(recommendations[:3], start=1):
+        prefix = "BREAK HABIT" if is_self else "COUNTER"
+        timeout_checklist.append(
+            f"{idx}. [{prefix}] {rec['ability']} @ {rec['callout']} ({rec['phase']}) — {rec['counter_agents']}"
+        )
+    if not timeout_checklist:
+        timeout_checklist.append("1. No high-confidence patterns triggered under active filters — broaden Map/Patch scope.")
+
     payload_digest = hashlib.sha256(
         json.dumps(
             {"mode": mode, "team": target_team, "recs": recommendations},
@@ -171,6 +180,7 @@ def build_anti_strat_plan(
         "mode": mode,
         "target_team": target_team,
         "count": len(recommendations),
+        "timeout_checklist": timeout_checklist,
         "recommendations": recommendations,
         "sha256": payload_digest,
     }
@@ -188,9 +198,12 @@ def render_markdown_briefing(
         f"# StrataVal Tactical Briefing — {anti_strat.get('target_team', 'ALL')}",
         "",
         f"- **Mode:** `{anti_strat.get('mode', 'opponent')}`",
-        f"- **Scope:** Map `{str(flt.get('map', 'ALL')).upper()}` | Side `{flt.get('side', 'ALL')}` | Phase `{flt.get('phase', 'ALL')}` | Category `{flt.get('category', 'ALL')}`",
+        f"- **Scope:** Map `{str(flt.get('map', 'ALL')).upper()}` | Side `{flt.get('side', 'ALL')}` | Phase `{flt.get('phase', 'ALL')}` | Patch `{flt.get('patch', 'ALL')}` | Comp `{flt.get('comp', 'ALL')}` | Eco `{flt.get('eco_tier', 'ALL')}`",
         f"- **Supplement Integrity:** `{utility_result.get('quality_ok_pct', 'N/A')}%` `quality=ok` casts (`{utility_result.get('total_casts', 0)}` total casts across `{utility_result.get('total_clusters', 0)}` hotspots)",
         f"- **Evidence Hash (SHA-256):** `{anti_strat.get('sha256', '')[:24]}...`",
+        "",
+        "## 0. 3-Bullet Timeout Checklist (15-Second Stage Call)",
+        *[f"- {item}" for item in (anti_strat.get("timeout_checklist") or [])],
         "",
         "## 1. Key Evidence-Backed Utility Tendencies",
     ]
