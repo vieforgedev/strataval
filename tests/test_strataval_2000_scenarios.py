@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import math
@@ -10,6 +11,7 @@ import tempfile
 import threading
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 
@@ -451,23 +453,42 @@ def test_real_aggregate_data_store_and_live_http_chaos_250_requests() -> None:
         assert ei3.value.code in (403, 404)
         ei3.value.close()
 
-        # 250 deterministic query chaos calls
+        # 300 deterministic concurrent HTTP chaos calls (fast keep-alive + thread safety)
         maps = ["ascent", "haven", "lotus", "abyss", "corrode", "invalid_map"]
         modes = ["opponent", "self_c9", "self_c9_gc", "bad_mode"]
         sides = ["ALL", "defender", "attacker", "bogus"]
         phases = ["ALL", "0-20s", "20-40s", "40s+", "999s"]
         rng = random.Random(77)  # noqa: S311
-        for _ in range(300):
-            url = (
-                f"{base}/api/scout?mode={rng.choice(modes)}&map={rng.choice(maps)}"
+        paths = [
+            (
+                f"/api/scout?mode={rng.choice(modes)}&map={rng.choice(maps)}"
                 f"&side={rng.choice(sides)}&phase={rng.choice(phases)}"
                 f"&category={rng.choice(['PLACEABLE', 'ALL', 'SMOKE', 'BAD'])}"
                 f"&weapon={rng.choice(['operator', 'odin', 'all', 'bad'])}"
             )
-            with closing(urllib.request.urlopen(url, timeout=5)) as resp:  # noqa: S310
-                assert resp.status == 200
-                data = json.loads(resp.read().decode("utf-8"))
-                assert "utility" in data and "operator" in data and "anti_strat" in data
+            for _ in range(300)
+        ]
+
+        def _hit_chunk(chunk: list[str]) -> bool:
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            try:
+                for qpath in chunk:
+                    conn.request("GET", qpath, headers={"Connection": "keep-alive"})
+                    resp = conn.getresponse()
+                    body = resp.read()
+                    if resp.status != 200:
+                        return False
+                    data = json.loads(body.decode("utf-8"))
+                    if not ("utility" in data and "operator" in data and "anti_strat" in data):
+                        return False
+                return True
+            finally:
+                conn.close()
+
+        chunks = [paths[i : i + 50] for i in range(0, len(paths), 50)]
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            results = list(pool.map(_hit_chunk, chunks))
+        assert len(paths) == 300 and all(results)
     finally:
         srv.shutdown()
         srv.server_close()
