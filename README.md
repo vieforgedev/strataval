@@ -3,8 +3,8 @@
 > **Category 1 Submission (VALORANT Tactical Scouting, Utility Placement & Operator Profiler)** for **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026**.
 >
 > - **Independent Project Notice:** Completely distinct architecture, brand, codebase, and map-first telestrator UI from any Category 2 draft tool.
-> - **Live HTTPS Demo:** *(updating after Render deploy)*
-> - **Public Demo Video (< 2 min):** *(updating after Kokoro-82M 1080p YouTube upload)*
+> - **Live HTTPS Demo:** https://strataval.onrender.com
+> - **Public Demo Video (< 2 min):** https://youtu.be/LPHR4GzoUTI *(Full HD 1080p walkthrough, 1:31, Kokoro-82M Apache 2.0 narration)*
 > - **AI-Powered Workflow Story:** [AI_SHOWCASE.md](AI_SHOWCASE.md)
 
 **StrataVal** turns **329 flagship GRID VALORANT series (`812` valid finished games, `562,460` joined 3D ability casts at `99.6%` `quality=ok`)** across **VCT Americas**, **Masters Toronto**, **Game Changers NA**, and **Game Changers Championship** into an instant, coach-friendly **pure-SVG Tactical Map Telestrator** — zero raw GRID files committed, zero copyrighted Riot map imagery bundled, and **100% Python standard library** at runtime.
@@ -54,6 +54,6 @@ python scripts/verify_ui_3viewports.py # 1440x900, 900x1024, 390x844 — 0px ove
 
 ## License & Legal Notice
 
-Codebase released under the [MIT License](LICENSE). **Zero raw GRID data, `.zst` feeds, `series.csv`, `meta/*.csv`, raw `series_id`s, or copyrighted Riot Games images are committed to this repository.** Only compact MIT-safe aggregate statistics and pure numeric map callout geometries are included.
+Codebase released under the [MIT License](LICENSE). **Zero raw GRID data, `.zst` feeds, `series.csv`, `meta/*.csv`, raw `series_id`s, or copyrighted Riot Games images are committed to this repository.** Only compact MIT-safe aggregate statistics and pure numeric map callout geometries are included. Demo video voiceover synthesized locally with **Kokoro-82M (`Apache 2.0` open-source local TTS, voice `af_heart`)**.
 
 > StrataVal isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
