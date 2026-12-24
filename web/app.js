@@ -470,6 +470,7 @@
   }
 
   async function refreshScout() {
+    showTooltip("");
     const teamSel = document.getElementById("teamSelect");
     teamSel.disabled = STATE.mode !== "opponent";
     if (STATE.mode === "self_c9") {

@@ -1,9 +1,9 @@
-# StrataVal — Spec (v2.1)
+# StrataVal — Spec (v3.0)
 
 ## 1. Problem Statement
 Cloud9 (VCT Americas) and Cloud9 GC (Game Changers NA) coaches spend hours manually scrubbing VODs to locate recurring opponent Sentinel utility setups (*Cypher Trapwires, Killjoy Turrets/Alarmbots, Vyse Shear/Razorvines, Chamber Trademarks*), Operator/Odin economy tendencies, post-plant site preferences, and self-scouting predictability leaks.
 
-**StrataVal v2.1** transforms **all 817 valid GRID VALORANT series (`1,983` finished games, `1,336,610` joined 3D ability casts at `99.7%` `quality=ok`, `17` historical team aliases unified by GRID `team_id`, `109,403` between-round `in_grid=false` casts audited and filtered)** across VCT Americas, Masters, and Game Changers into an **evidence-locked, map-first interactive CAD Tactical Scouting Workbench** with zero technical jargon required.
+**StrataVal v3.0** transforms **all 817 valid GRID VALORANT series (`1,983` finished games, `1,336,610` joined 3D ability casts at `99.7%` `quality=ok`, `17` historical team aliases unified by GRID `team_id`, `109,403` between-round `in_grid=false` casts audited and filtered)** across VCT Americas, Masters, and Game Changers into an **evidence-locked, Daylight Architectural Scouting Board** (with `104×104` Marching Squares floorplans carved from `827,789` real GRID coordinates, 1-click VCT Dark toggle, and zero technical jargon on the coach surface).
 
 ## 2. Scope & Explicit Non-Goals
 **In Scope (Core Pillars — v2.1):**

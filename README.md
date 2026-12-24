@@ -4,7 +4,7 @@
 >
 > - **Independent Project Notice:** Completely distinct architecture, brand, codebase, and daylight architectural map-first coaching board from any Category 2 draft tool.
 > - **Live HTTPS Demo:** https://strataval.onrender.com
-> - **Public Demo Video (< 2 min):** https://youtu.be/uiEsiisTIZg *(Full HD 1080p walkthrough, 1:45, Kokoro-82M Apache 2.0 narration)*
+> - **Public Demo Video (< 2 min):** https://youtu.be/ecla9MHw3E4 *(Full HD 1080p walkthrough, 1:38, Kokoro-82M Apache 2.0 narration)*
 > - **AI-Powered Workflow Story:** [AI_SHOWCASE.md](AI_SHOWCASE.md)
 
 **StrataVal v3.0** transforms **all 817 valid GRID VALORANT series (`1,983` finished games, `1,336,610` joined 3D ability casts at `99.7%` `quality=ok`)** across **7 pro & Game Changers circuits** (*VCT Americas, Masters, GC Championship, Game Changers NA/EMEA/SA/APAC*) — unified strictly by **GRID `team_id`** (`17` historical team aliases merged via `meta/teams.csv`, duplicate `Shopify Rebellion Gold` IDs disambiguated by season, `109,403` between-round `in_grid=false` casts filtered) — into a warm, friendly **Daylight Blueprint Paper + 1-Click VCT Dark** interactive scouting board featuring **real data-derived architectural floorplans (`104×104` Marching Squares contours across all 13 maps from 827,789 real coordinates)**, **100% Python standard library** at runtime, and **zero raw GRID files or copyrighted Riot images committed**.
