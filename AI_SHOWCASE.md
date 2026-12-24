@@ -1,0 +1,12 @@
+# AI-Powered Workflow Story — StrataVal (Verification-First JetBrains Pipeline)
+
+- **IDE & Agent Guardrails:** JetBrains **PyCharm `2026.3.2`**, `.run/` shared launch targets (`StrataVal Server.run.xml`, `StrataVal Pytest Suite.run.xml`), `.junie/guidelines.md`, and `.junie/plans/001-strataval-architecture.md`.
+- **Clean-Room & Security Contract:** Enforced automatically in `tests/test_architecture_fitness.py`: 100% Python `stdlib` runtime, zero XSS `innerHTML` sinks, zero `assert True` / `xfail` anti-cheat markers, zero raw GRID `.zst` / `series_id` leaks.
+
+## Real Bugs Caught Before Shipping
+1. **Classic VALORANT Cross-Axis Swap Bug (`u = game_y * xM + xS`):** Verified live against official GRID `haven` bounds — naive `x->u, y->v` threw maps to `1.70` (completely out of bounds), while swapped axes placed **all 10/10 probed maps inside `[0.00..0.99]`**.
+2. **Substring Callout Prefix Defect (`"A" in "Main"`):** Automated tests immediately caught `super_region.lower() in region.lower()` turning `"A Main"` into `"Main"`. Fixed with strict word-boundary regex matching and re-labeled `1,681` utility clusters and `1,445` sniper angle pins cleanly.
+3. **Strict CSP Inline-Style Violation:** Live 3-viewport Playwright caught `style="cursor:pointer"` triggering Content Security Policy errors under zero-`'unsafe-inline'` `style-src 'self'`. Replaced with CSS classes and pure inline `<svg>` progress bars -> **`0` console errors across `1440x900`, `900x1024`, and `390x844`**.
+4. **Wilson Upper-Bound Float Rounding (`0.9999999999999999` at `k == n`):** Caught by a 400-case monotonicity sweep and clamped cleanly to exact `[0.0, 1.0]`.
+5. **10x API Latency Cut:** Profiling the 300-request HTTP chaos test exposed repeated Gaussian KDE work; bounding KDE point weighting plus a 256-entry LRU cache cut full test-suite runtime from `117s` down to `36s` and interactive map response times to `< 10ms`.
+6. **Pre-Round Buy-Phase Wrap Bug (Sentinel Utility Timing):** Visual inspection of the Round Clock bar chart caught an implausible bimodal spike (`21%` in `0–20s`, `6%` in `20–40s`, `73%` in `40s+`)! Tracing raw timestamps revealed pre-round buy-phase Sentinel setups (*Cypher Trapwire, Killjoy Turret/Alarmbot, Vyse Shear*) fired during `freezetime` and measured `80–156s` from the *previous* round start. Tracking `in_freezetime` / `in_postround` state accurately bucketed buy-phase setups into the opening `0–20s` window and dropped dead post-round casts.

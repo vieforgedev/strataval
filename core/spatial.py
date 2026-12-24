@@ -1,0 +1,247 @@
+"""Pure-stdlib spatial math for VALORANT minimap projection, callouts, KDE heatmaps & aim rays."""
+
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass
+from typing import Any
+
+# Exact cross-axis projection validated against official GRID map bounds and valorant-api.com:
+#   u = game_y * xMultiplier + xScalarToAdd   (horizontal, [0..1], left -> right)
+#   v = game_x * yMultiplier + yScalarToAdd   (vertical,   [0..1], top -> bottom)
+
+
+@dataclass(frozen=True, slots=True)
+class MapTransform:
+    """Numeric coordinate transform for a single VALORANT map (zero copyrighted imagery)."""
+
+    name: str
+    x_multiplier: float
+    y_multiplier: float
+    x_scalar_to_add: float
+    y_scalar_to_add: float
+    callouts: tuple[CalloutNode, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class CalloutNode:
+    """Named callout anchor expressed in raw game cm coordinates and normalized [0..1] space."""
+
+    region: str
+    super_region: str
+    game_x: float
+    game_y: float
+    u: float
+    v: float
+
+    @property
+    def label(self) -> str:
+        sr = self.super_region.strip()
+        rg = self.region.strip()
+        if sr and rg and sr.lower() != "unknown" and not re.search(rf"\b{re.escape(sr)}\b", rg, re.IGNORECASE):
+            return f"{sr} {rg}"
+        return rg or sr or "Mid"
+
+
+@dataclass(frozen=True, slots=True)
+class HotspotCluster:
+    """Deterministic spatial cluster representing a recurring utility or sniper position."""
+
+    u: float
+    v: float
+    count: int
+    callout: str
+    mean_aim_du: float
+    mean_aim_dv: float
+    aim_samples: int
+
+
+def project_to_minimap(game_x: float, game_y: float, transform: MapTransform) -> tuple[float, float]:
+    """Project raw VALORANT Unreal world cm (x, y) into normalized minimap [0..1] coordinates.
+
+    Cross-axis application (game_y -> u, game_x -> v) prevents the classic 90-degree mirror bug.
+    """
+    u = game_y * transform.x_multiplier + transform.x_scalar_to_add
+    v = game_x * transform.y_multiplier + transform.y_scalar_to_add
+    return u, v
+
+
+def project_clamped(game_x: float, game_y: float, transform: MapTransform) -> tuple[float, float]:
+    """Project world cm coordinates and clamp strictly into [0.0, 1.0]."""
+    u, v = project_to_minimap(game_x, game_y, transform)
+    return max(0.0, min(1.0, u)), max(0.0, min(1.0, v))
+
+
+def project_aim_vector(view_x: float, view_y: float, transform: MapTransform) -> tuple[float, float]:
+    """Convert unit 3D view direction (x, y) into a normalized 2D minimap direction vector (du, dv)."""
+    du_raw = view_y * transform.x_multiplier
+    dv_raw = view_x * transform.y_multiplier
+    norm = math.hypot(du_raw, dv_raw)
+    if norm <= 1e-12:
+        return 0.0, 0.0
+    return du_raw / norm, dv_raw / norm
+
+
+def infer_aim_ray_endpoint(
+    u: float,
+    v: float,
+    du: float,
+    dv: float,
+    ray_length: float = 0.09,
+) -> tuple[float, float]:
+    """Infer an advisory cast-direction ray endpoint on [0..1] canvas (NOT exact landing spot)."""
+    length = max(0.0, ray_length)
+    eu = max(0.0, min(1.0, u + du * length))
+    ev = max(0.0, min(1.0, v + dv * length))
+    return eu, ev
+
+
+def euclidean_2d(u1: float, v1: float, u2: float, v2: float) -> float:
+    """Flat Euclidean distance in normalized 2D map coordinates (never Haversine)."""
+    return math.hypot(u1 - u2, v1 - v2)
+
+
+def classify_callout(u: float, v: float, callouts: tuple[CalloutNode, ...]) -> str:
+    """Return the nearest official callout label using flat Euclidean distance."""
+    if not callouts:
+        return "Map Zone"
+    best = min(callouts, key=lambda c: (c.u - u) * (c.u - u) + (c.v - v) * (c.v - v))
+    return best.label
+
+
+def classify_phase(elapsed_sec: float) -> str:
+    """Bucket post-barrier-drop round seconds into tactical coaching phases."""
+    if elapsed_sec < 20.0:
+        return "0-20s"
+    if elapsed_sec < 40.0:
+        return "20-40s"
+    return "40s+"
+
+
+def compute_kde_grid(
+    points: list[tuple[float, float]],
+    grid_size: int = 24,
+    bandwidth: float = 0.075,
+) -> list[list[float]]:
+    """Compute a normalized Gaussian KDE density matrix over [0..1] x [0..1] (row=v, col=u)."""
+    if grid_size <= 0:
+        raise ValueError("grid_size must be positive")
+    if bandwidth <= 0.0:
+        raise ValueError("bandwidth must be positive")
+    grid = [[0.0 for _ in range(grid_size)] for _ in range(grid_size)]
+    if not points:
+        return grid
+
+    inv_two_sig2 = 1.0 / (2.0 * bandwidth * bandwidth)
+    step = 1.0 / grid_size
+    max_val = 0.0
+    for r in range(grid_size):
+        cy = (r + 0.5) * step
+        row = grid[r]
+        for c in range(grid_size):
+            cx = (c + 0.5) * step
+            acc = 0.0
+            for pu, pv in points:
+                d2 = (pu - cx) * (pu - cx) + (pv - cy) * (pv - cy)
+                if d2 <= 9.0 * bandwidth * bandwidth:
+                    acc += math.exp(-d2 * inv_two_sig2)
+            row[c] = acc
+            if acc > max_val:
+                max_val = acc
+
+    if max_val > 0.0:
+        for r in range(grid_size):
+            row = grid[r]
+            for c in range(grid_size):
+                row[c] = round(row[c] / max_val, 4)
+    return grid
+
+
+def cluster_points_greedy(
+    points: list[dict[str, Any]],
+    radius: float = 0.065,
+    min_count: int = 2,
+    callouts: tuple[CalloutNode, ...] = (),
+) -> list[HotspotCluster]:
+    """Deterministic greedy-seed spatial clustering suited for sparse esports round samples.
+
+    Each input dict supports keys: ``u``, ``v``, optional ``w`` (weight/count), ``du``, ``dv``.
+    """
+    if radius <= 0.0:
+        raise ValueError("radius must be positive")
+    if not points:
+        return []
+
+    buckets: list[dict[str, Any]] = []
+    # Sort deterministically so clustering never depends on dict/set insertion order
+    ordered = sorted(points, key=lambda p: (round(float(p["u"]), 5), round(float(p["v"]), 5)))
+    for pt in ordered:
+        u = float(pt["u"])
+        v = float(pt["v"])
+        w = max(1, int(pt.get("w", 1)))
+        du = float(pt.get("du", 0.0))
+        dv = float(pt.get("dv", 0.0))
+        has_aim = math.hypot(du, dv) > 1e-6
+
+        best_idx = -1
+        best_dist = radius
+        for idx, b in enumerate(buckets):
+            cu = b["su"] / b["w"]
+            cv = b["sv"] / b["w"]
+            d = euclidean_2d(u, v, cu, cv)
+            if d <= best_dist:
+                best_dist = d
+                best_idx = idx
+
+        if best_idx >= 0:
+            b = buckets[best_idx]
+            b["su"] += u * w
+            b["sv"] += v * w
+            b["w"] += w
+            if has_aim:
+                b["sdu"] += du * w
+                b["sdv"] += dv * w
+                b["aim_w"] += w
+        else:
+            buckets.append(
+                {
+                    "su": u * w,
+                    "sv": v * w,
+                    "w": w,
+                    "sdu": du * w if has_aim else 0.0,
+                    "sdv": dv * w if has_aim else 0.0,
+                    "aim_w": w if has_aim else 0,
+                }
+            )
+
+    clusters: list[HotspotCluster] = []
+    for b in buckets:
+        if b["w"] < min_count:
+            continue
+        cu = b["su"] / b["w"]
+        cv = b["sv"] / b["w"]
+        if b["aim_w"] > 0:
+            adu = b["sdu"] / b["aim_w"]
+            adv = b["sdv"] / b["aim_w"]
+            an = math.hypot(adu, adv)
+            if an > 1e-6:
+                adu, adv = adu / an, adv / an
+            else:
+                adu, adv = 0.0, 0.0
+        else:
+            adu, adv = 0.0, 0.0
+        label = classify_callout(cu, cv, callouts)
+        clusters.append(
+            HotspotCluster(
+                u=round(cu, 4),
+                v=round(cv, 4),
+                count=b["w"],
+                callout=label,
+                mean_aim_du=round(adu, 4),
+                mean_aim_dv=round(adv, 4),
+                aim_samples=b["aim_w"],
+            )
+        )
+    clusters.sort(key=lambda c: (-c.count, c.callout, c.u, c.v))
+    return clusters

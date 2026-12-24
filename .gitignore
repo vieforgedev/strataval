@@ -1,0 +1,28 @@
+# Hackathon licensed GRID data — NEVER commit
+stl-hackathon-2026-grid-starter/
+*.zst
+*.jsonl
+*.parquet
+*.sqlite
+*.duckdb
+series.csv
+val_cache/
+
+# Python / IDE / runtime artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+.env
+*.db
+*.db-shm
+*.db-wal
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.DS_Store
+Thumbs.db

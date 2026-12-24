@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrataVal — VALORANT &amp; Game Changers Tactical Map Workbench</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a href="#map-workspace" class="skip-link">Skip to Tactical Map</a>
+
+  <header class="sv-header">
+    <div class="sv-brand">
+      <div class="sv-mark" aria-hidden="true">
+        <svg viewBox="0 0 28 28" fill="none">
+          <path d="M3 20 L10 7 L17 16 L25 5" stroke="#14B8A6" stroke-width="2.4" />
+          <rect x="7" y="4" width="6" height="6" fill="#FF4655" />
+          <circle cx="17" cy="16" r="3" fill="#F59E0B" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="sv-title">STRATAVAL</h1>
+        <p class="sv-sub">VALORANT &amp; Game Changers Tactical Telestrator · Utility Placement &amp; Operator Profiler</p>
+      </div>
+    </div>
+
+    <div class="sv-mode-switch" role="group" aria-label="Scouting Mode">
+      <button class="mode-btn active" type="button" data-mode="opponent">Scout Opponent</button>
+      <button class="mode-btn" type="button" data-mode="self_c9">Self-Scout Cloud9</button>
+      <button class="mode-btn" type="button" data-mode="self_c9_gc">Self-Scout C9 GC</button>
+    </div>
+
+    <div class="sv-header-meta" aria-live="polite">
+      <span id="corpusBadge" class="sv-chip chip-teal">GRID Aggregate</span>
+      <span id="qualityBadge" class="sv-chip chip-slate">ok: --%</span>
+      <span id="latencyBadge" class="sv-chip chip-slate">0 ms</span>
+      <button id="exportMdBtn" class="sv-btn sv-btn-crimson" type="button">Export .md</button>
+    </div>
+  </header>
+
+  <main id="map-workspace" class="sv-workbench">
+    <!-- LEFT SLIM FILTER RAIL -->
+    <aside class="sv-rail" aria-label="Tactical Filters">
+      <div class="rail-head">
+        <h2>TACTICAL FILTERS</h2>
+        <button id="resetFiltersBtn" class="sv-link-btn" type="button">Reset</button>
+      </div>
+
+      <div class="filter-block">
+        <label for="divisionSelect">Division / Circuit</label>
+        <select id="divisionSelect"><option value="ALL">All Circuits</option></select>
+      </div>
+
+      <div class="filter-block">
+        <label for="teamSelect">Team</label>
+        <select id="teamSelect"><option value="ALL">All Teams</option></select>
+      </div>
+
+      <div class="filter-block">
+        <label for="mapSelect">Map Blueprint (13)</label>
+        <select id="mapSelect"></select>
+      </div>
+
+      <div class="filter-block">
+        <span class="filter-label">Side</span>
+        <div class="seg-row" id="sideGroup" role="group" aria-label="Side filter">
+          <button class="seg-btn active" type="button" data-val="ALL">All</button>
+          <button class="seg-btn" type="button" data-val="defender">Defense</button>
+          <button class="seg-btn" type="button" data-val="attacker">Attack</button>
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <span class="filter-label">Round Time Phase</span>
+        <div class="seg-row seg-4" id="phaseGroup" role="group" aria-label="Round time phase filter">
+          <button class="seg-btn active" type="button" data-val="ALL">All</button>
+          <button class="seg-btn" type="button" data-val="0-20s">0–20s</button>
+          <button class="seg-btn" type="button" data-val="20-40s">20–40s</button>
+          <button class="seg-btn" type="button" data-val="40s+">40s+</button>
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <label for="categorySelect">Utility Class (Placeable #1)</label>
+        <select id="categorySelect">
+          <option value="PLACEABLE" selected>Placeable (Wires/Turrets/Walls)</option>
+          <option value="ALL">All Utility Classes</option>
+          <option value="RECON">Recon / Info</option>
+          <option value="SMOKE">Smokes / Vision</option>
+          <option value="STALL">Reactive Stall / Molly</option>
+          <option value="FLASH">Flashes / Blinds</option>
+          <option value="MOBILITY">Mobility / Entry</option>
+        </select>
+      </div>
+
+      <div class="filter-block">
+        <label for="agentSelect">Agent</label>
+        <select id="agentSelect"><option value="ALL">All Agents</option></select>
+      </div>
+
+      <div class="filter-block">
+        <label for="abilitySelect">Specific Ability</label>
+        <select id="abilitySelect"><option value="ALL">All Abilities</option></select>
+      </div>
+
+      <div class="filter-block">
+        <label for="playerSelect">Player</label>
+        <select id="playerSelect"><option value="ALL">All Players</option></select>
+      </div>
+
+      <div class="filter-block">
+        <span class="filter-label">High-Impact Weapon</span>
+        <div class="seg-row" id="weaponGroup" role="group" aria-label="Weapon filter">
+          <button class="seg-btn active" type="button" data-val="operator">Operator</button>
+          <button class="seg-btn" type="button" data-val="odin">Odin</button>
+          <button class="seg-btn" type="button" data-val="all">Both</button>
+        </div>
+      </div>
+
+      <div class="rail-caveat">
+        <strong>Spatial Honesty Note:</strong> Markers plot <em>interpolated 3D cast position</em> + <em>aim ray direction</em> from GRID supplements (final landing spot is not in GRID feeds).
+      </div>
+    </aside>
+
+    <!-- CENTER DOMINANT PURE-SVG TACTICAL MAP CANVAS -->
+    <section class="sv-canvas-col" aria-label="Interactive Tactical Map">
+      <div class="canvas-topbar">
+        <div>
+          <span id="mapHeadline" class="map-title">ASCENT</span>
+          <span id="mapSubHeadline" class="mono-meta">Cross-axis blueprint · Cast KDE + Aim Rays + Sniper Angles</span>
+        </div>
+        <div class="layer-toggles" role="group" aria-label="Map layer visibility">
+          <label class="layer-chk"><input id="toggleKde" type="checkbox" checked /> KDE Heat</label>
+          <label class="layer-chk"><input id="toggleRays" type="checkbox" checked /> Aim Rays</label>
+          <label class="layer-chk"><input id="toggleOps" type="checkbox" checked /> Op Angles</label>
+          <label class="layer-chk"><input id="toggleCallouts" type="checkbox" checked /> Callouts</label>
+        </div>
+      </div>
+
+      <!-- Sharp Coaching Headline Banner -->
+      <div id="primaryHeadlineBar" class="headline-banner" aria-live="polite">
+        Loading verified GRID tactical telemetry...
+      </div>
+
+      <!-- Giant Pure-SVG Tactical Map Container -->
+      <div id="tacticalMapFrame" class="map-frame">
+        <div id="mapTooltip" class="map-tooltip hidden" role="status"></div>
+      </div>
+      <div id="mapLegend" class="map-legend">
+        <div class="map-legend-items">
+          <span><i class="dot dot-amber"></i> Placeable Utility</span>
+          <span><i class="dot dot-crimson"></i> Op 0–20s Aggro</span>
+          <span><i class="dot dot-teal"></i> Op 20–40s+ Anchor</span>
+        </div>
+        <span>Cross-axis SVG blueprint: u = game_y*xM + xS · v = game_x*yM + yS</span>
+      </div>
+
+      <!-- Bottom Compact Round-Clock Phase Distribution & Evidence Strip -->
+      <div class="bottom-strip">
+        <div class="phase-card">
+          <div class="mini-head">
+            <span>ROUND CLOCK UTILITY DISTRIBUTION</span>
+            <span id="phaseTotalMeta" class="mono-meta">0 casts</span>
+          </div>
+          <div id="phaseBars" class="phase-bars"></div>
+        </div>
+        <div class="kpi-row" id="kpiRow"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT 4-VIEW TACTICAL INTEL PANEL -->
+    <aside class="sv-intel" aria-label="Tactical Evidence Panel">
+      <div class="intel-tabs" role="tablist">
+        <button class="intel-tab active" type="button" role="tab" data-tab="utility" aria-selected="true">Utility</button>
+        <button class="intel-tab" type="button" role="tab" data-tab="operator" aria-selected="false">Operator</button>
+        <button class="intel-tab" type="button" role="tab" data-tab="antistrat" aria-selected="false">Anti-Strat</button>
+        <button class="intel-tab" type="button" role="tab" data-tab="audit" aria-selected="false">Data Audit</button>
+      </div>
+
+      <div id="pane-utility" class="intel-pane active">
+        <div class="pane-caption">Ranked by 95% Wilson lower bound (Placeable prioritized). Click a row to pulse on map.</div>
+        <div id="utilityCards" class="card-stack"></div>
+      </div>
+
+      <div id="pane-operator" class="intel-pane">
+        <div id="operatorSummaryBox" class="op-summary"></div>
+        <h3 class="sub-head">Top Weapon Holders</h3>
+        <div id="operatorPlayers" class="card-stack"></div>
+        <h3 class="sub-head">Round-to-Round Transfers</h3>
+        <div id="operatorTransfers" class="transfer-list"></div>
+      </div>
+
+      <div id="pane-antistrat" class="intel-pane">
+        <div class="pane-caption" id="antiStratCaption">Actionable counter-utility prescriptions backed by sample evidence.</div>
+        <div id="antiStratCards" class="card-stack"></div>
+        <div id="briefingHash" class="hash-line">SHA-256: --</div>
+      </div>
+
+      <div id="pane-audit" class="intel-pane">
+        <div id="auditDetails" class="audit-box"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="sv-footer">
+    StrataVal (MIT Open Source) · Built with JetBrains PyCharm, JetBrains Air &amp; Junie · Zero raw GRID feeds or Riot images committed.
+    StrataVal isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties.
+  </footer>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

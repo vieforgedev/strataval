@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "project": "strataval",
+  "rule": "Pick exactly one vertical slice (status=pending) per session, verify, then mark passing.",
+  "features": [
+    {
+      "id": "F001",
+      "title": "Baseline starter & passing smoke gate",
+      "status": "pending",
+      "verification_cmd": "pytest -q",
+      "evidence_path": ""
+    }
+  ]
+}
