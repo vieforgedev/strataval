@@ -4,6 +4,7 @@
 >
 > - **Independent Project Notice:** Completely distinct architecture, brand, codebase, and map-first CAD telestrator UI from any Category 2 draft tool.
 > - **Live HTTPS Demo:** https://strataval.onrender.com
+> - **Public Demo Video (< 2 min):** https://youtu.be/x3LEKq3WWD8 *(Full HD 1080p walkthrough, 1:45, Kokoro-82M Apache 2.0 narration)*
 > - **AI-Powered Workflow Story:** [AI_SHOWCASE.md](AI_SHOWCASE.md)
 
 **StrataVal v2.1** transforms **all 817 valid GRID VALORANT series (`1,983` finished games, `1,336,610` joined 3D ability casts at `99.7%` `quality=ok`)** across **7 pro & Game Changers circuits** (*VCT Americas, Masters, GC Championship, Game Changers NA/EMEA/SA/APAC*) — unified strictly by **GRID `team_id`** (`17` historical team aliases merged via `meta/teams.csv`, duplicate `Shopify Rebellion Gold` IDs disambiguated by season, `109,403` between-round `in_grid=false` casts filtered) — into an instant, coach-friendly **pure-SVG CAD Tactical Map Telestrator** with **100% Python standard library** at runtime and **zero raw GRID files or copyrighted Riot images committed**.
