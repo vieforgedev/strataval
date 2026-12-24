@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StrataVal v2.0 — VALORANT &amp; Game Changers Tactical Map Workbench</title>
+  <title>StrataVal v2.1 — VALORANT &amp; Game Changers Tactical Map Workbench</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -23,8 +23,8 @@
         </svg>
       </div>
       <div>
-        <h1 class="sv-title">STRATAVAL <span class="sv-ver">v2.0</span></h1>
-        <p class="sv-sub">VALORANT &amp; Game Changers Tactical Telestrator · Utility Placement, Uncertainty Cones, JSD &amp; Operator Profiler</p>
+        <h1 class="sv-title">STRATAVAL <span class="sv-ver">v2.1</span></h1>
+        <p class="sv-sub">VALORANT &amp; Game Changers Tactical Telestrator · Utility Placement, Uncertainty Cones, Sightlines &amp; JSD</p>
       </div>
     </div>
 
@@ -162,6 +162,7 @@
           <label class="layer-chk"><input id="toggleCones" type="checkbox" checked /> Cones (&plusmn;18&deg;)</label>
           <label class="layer-chk"><input id="togglePlants" type="checkbox" checked /> Plants</label>
           <label class="layer-chk"><input id="toggleOps" type="checkbox" checked /> Op Angles</label>
+          <label class="layer-chk"><input id="toggleSightlines" type="checkbox" checked /> Sightlines</label>
           <label class="layer-chk"><input id="toggleCallouts" type="checkbox" checked /> Callouts</label>
         </div>
       </div>
@@ -177,11 +178,12 @@
       </div>
       <div id="mapLegend" class="map-legend">
         <div class="map-legend-items">
-          <span><i class="dot dot-amber"></i> Placeable Utility</span>
-          <span><i class="dot dot-cone"></i> &plusmn;18&deg; Throw Cone</span>
+          <span><i class="dot dot-amber"></i> Placeable</span>
+          <span><i class="dot dot-cone"></i> &plusmn;18&deg; Cone</span>
           <span><i class="dot dot-plant"></i> Spike Plant</span>
-          <span><i class="dot dot-crimson"></i> Op 0–20s Aggro</span>
-          <span><i class="dot dot-teal"></i> Op 20–40s+ Anchor</span>
+          <span><i class="dot dot-crimson"></i> Op 0–20s</span>
+          <span><i class="dot dot-teal"></i> Op 20–40s+</span>
+          <span><i class="dot dot-sightline"></i> Kill Sightline</span>
         </div>
         <span>u = game_y*xM + xS · v = game_x*yM + yS</span>
       </div>
@@ -218,8 +220,10 @@
         <div id="operatorSummaryBox" class="op-summary"></div>
         <h3 class="sub-head">Top Weapon Holders</h3>
         <div id="operatorPlayers" class="card-stack"></div>
-        <h3 class="sub-head">Round-to-Round Transfers</h3>
+        <h3 class="sub-head">Round-to-Round Transfers (Player &amp; Agent)</h3>
         <div id="operatorTransfers" class="transfer-list"></div>
+        <h3 class="sub-head">Agent-to-Agent Weapon Shifts</h3>
+        <div id="operatorAgentTransfers" class="transfer-list"></div>
       </div>
 
       <div id="pane-antistrat" class="intel-pane">
@@ -248,7 +252,7 @@
   </main>
 
   <footer class="sv-footer">
-    StrataVal v2.0 (MIT Open Source) · Built with JetBrains PyCharm, JetBrains Air &amp; Junie · Zero raw GRID feeds or Riot images committed.
+    StrataVal v2.1 (MIT Open Source) · Built with JetBrains PyCharm, JetBrains Air &amp; Junie · Zero raw GRID feeds or Riot images committed.
     StrataVal isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties.
   </footer>
 

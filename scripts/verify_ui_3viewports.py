@@ -76,8 +76,10 @@ def main() -> int:
                     has_svg = page.locator("#tacticalMapFrame svg").count() == 1
                     has_cad_layers = (
                         page.locator("#layer-cad-grid").count() == 1
+                        and page.locator("#layer-hull").count() == 1
                         and page.locator("#layer-sites").count() == 1
                         and page.locator("#layer-cones").count() == 1
+                        and page.locator("#layer-sightlines").count() == 1
                     )
                     has_headline = len((page.locator("#primaryHeadlineBar").text_content() or "").strip()) > 10
                     interactive_ok = has_svg and has_cad_layers and has_headline and has_timeout and has_jsd and cvd_active

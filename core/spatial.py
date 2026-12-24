@@ -129,6 +129,31 @@ def euclidean_2d(u1: float, v1: float, u2: float, v2: float) -> float:
     return math.hypot(u1 - u2, v1 - v2)
 
 
+def compute_convex_hull(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """Compute counter-clockwise 2D convex hull via Andrew's Monotone Chain (pure stdlib).
+
+    Used to outline the playable CAD map footprint strictly from numeric callout nodes.
+    """
+    uniq = sorted({(round(max(0.0, min(1.0, float(u))), 4), round(max(0.0, min(1.0, float(v))), 4)) for u, v in points})
+    if len(uniq) <= 2:
+        return uniq
+
+    def _cross(o: tuple[float, float], a: tuple[float, float], b: tuple[float, float]) -> float:
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    lower: list[tuple[float, float]] = []
+    for p in uniq:
+        while len(lower) >= 2 and _cross(lower[-2], lower[-1], p) <= 0.0:
+            lower.pop()
+        lower.append(p)
+    upper: list[tuple[float, float]] = []
+    for p in reversed(uniq):
+        while len(upper) >= 2 and _cross(upper[-2], upper[-1], p) <= 0.0:
+            upper.pop()
+        upper.append(p)
+    return lower[:-1] + upper[:-1]
+
+
 def classify_callout(u: float, v: float, callouts: tuple[CalloutNode, ...]) -> str:
     """Return the nearest official callout label using flat Euclidean distance."""
     if not callouts:

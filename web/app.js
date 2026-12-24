@@ -19,7 +19,7 @@
     player: "ALL",
     weapon: "operator",
     cvdSafe: false,
-    layers: { kde: true, rays: true, cones: true, plants: true, ops: true, callouts: true },
+    layers: { kde: true, rays: true, cones: true, plants: true, ops: true, sightlines: true, callouts: true },
     highlightedCallout: null,
     meta: null,
     lastData: null,
@@ -267,8 +267,21 @@
     gGrid.appendChild(svgEl("rect", { x: PAD, y: PAD, width: inner, height: inner, fill: "none", stroke: "#28374A", "stroke-width": 1.2 }));
     svg.appendChild(gGrid);
 
-    // Layer 1: Semantic CAD Corridors & Site Bounding Zones
+    // Layer 0.5: Playable CAD Footprint Convex Hull (100% pure geometry from numeric callouts, 0 Riot PNGs)
     const callouts = (data.map_geometry && data.map_geometry.callouts) || [];
+    const hullPts = (data.map_geometry && data.map_geometry.hull) || [];
+    const gHull = svgEl("g", { id: "layer-hull" });
+    if (hullPts.length >= 3) {
+      const hullStr = hullPts.map(([hu, hv]) => `${px(hu)},${py(hv)}`).join(" ");
+      gHull.appendChild(svgEl("polygon", {
+        points: hullStr,
+        fill: "#111A26", "fill-opacity": 0.62,
+        stroke: "#334A66", "stroke-width": 1.6, "stroke-dasharray": "7 3",
+      }));
+    }
+    svg.appendChild(gHull);
+
+    // Layer 1: Semantic CAD Corridors & Site Bounding Zones
     const gCorr = svgEl("g", { id: "layer-corridors" });
     const gSites = svgEl("g", { id: "layer-sites" });
     const byRegion = {};
@@ -333,6 +346,26 @@
       }
     }
     svg.appendChild(gCorr);
+
+    // Explicit ATK SPAWN & DEF SPAWN CAD badges for 1-second map orientation recognition
+    const drawSpawnBadge = (pt, text, col) => {
+      if (!Array.isArray(pt) || pt.length < 2) return;
+      const sx = Math.max(PAD + 34, Math.min(W - PAD - 34, px(pt[0])));
+      const sy = Math.max(PAD + 14, Math.min(H - PAD - 14, py(pt[1])));
+      gSites.appendChild(svgEl("rect", {
+        x: sx - 32, y: sy - 9, width: 64, height: 17, rx: 3,
+        fill: "#0A0F16", "fill-opacity": 0.88, stroke: col, "stroke-width": 1.1,
+      }));
+      const lbl = svgEl("text", {
+        x: sx, y: sy + 3, fill: col,
+        "font-family": "JetBrains Mono, monospace", "font-size": 9, "font-weight": 700, "text-anchor": "middle",
+      });
+      lbl.textContent = text;
+      gSites.appendChild(lbl);
+    };
+    drawSpawnBadge(data.map_geometry && data.map_geometry.atk_spawn, "ATK SPAWN", pal.crimson);
+    drawSpawnBadge(data.map_geometry && data.map_geometry.def_spawn, "DEF SPAWN", pal.teal);
+
     svg.appendChild(gSites);
 
     // Layer 2: Smooth Gaussian-blurred KDE Density Heatmap
@@ -437,7 +470,8 @@
         const liftStr = cl.win_lift_pct !== null && cl.win_lift_pct !== undefined
           ? ` · Win Lift ${cl.win_lift_pct >= 0 ? "+" : ""}${cl.win_lift_pct}%`
           : "";
-        showTooltip(`${cl.ability_name} (${cl.category}) @ ${cl.callout} · ${cl.rounds_with_cast}/${cl.total_rounds} (${cl.rate_pct}%, LB ${cl.wilson_lb_pct}%${liftStr}) · ${cl.phase}`);
+        const styleStr = cl.cast_style && cl.cast_style !== "Unclassified" ? ` · ${cl.cast_style}` : "";
+        showTooltip(`${cl.ability_name} (${cl.category}) @ ${cl.callout} · ${cl.rounds_with_cast}/${cl.total_rounds} (${cl.rate_pct}%, LB ${cl.wilson_lb_pct}%${liftStr}${styleStr}) · ${cl.phase}`);
       });
       circ.addEventListener("mouseleave", () => showTooltip(""));
       gUtil.appendChild(circ);
@@ -451,6 +485,33 @@
       }
     }
     svg.appendChild(gUtil);
+
+    // Layer 6.5: Operator / Odin Kill Sightlines (Shooter -> Victim vectors proving aggro vs anchor angles)
+    if (STATE.layers.sightlines && Array.isArray(data.operator.sightlines)) {
+      const gSl = svgEl("g", { id: "layer-sightlines" });
+      for (const sl of data.operator.sightlines.slice(0, 28)) {
+        const x1 = px(sl.au);
+        const y1 = py(sl.av);
+        const x2 = px(sl.tu);
+        const y2 = py(sl.tv);
+        const aggro = sl.phase === "0-20s";
+        const col = aggro ? pal.crimson : pal.teal;
+        const line = svgEl("line", {
+          x1, y1, x2, y2,
+          stroke: col, "stroke-width": Math.min(2.8, 1.3 + sl.w * 0.35),
+          "stroke-dasharray": aggro ? "5 3" : "2 3", "stroke-opacity": 0.78, class: "sv-pin",
+        });
+        const tip = `${titleSlug(sl.weapon)} Sightline · ${sl.player} (${titleSlug(sl.agent)}): ${sl.callout} -> ${sl.target_callout} (${sl.phase}, ${sl.w} kill${sl.w > 1 ? "s" : ""})`;
+        line.addEventListener("mouseenter", () => showTooltip(tip));
+        line.addEventListener("mouseleave", () => showTooltip(""));
+        gSl.appendChild(line);
+        // Target 'X' mark at victim elimination coordinates
+        const mSz = 3.5;
+        gSl.appendChild(svgEl("line", { x1: x2 - mSz, y1: y2 - mSz, x2: x2 + mSz, y2: y2 + mSz, stroke: col, "stroke-width": 1.3, "pointer-events": "none" }));
+        gSl.appendChild(svgEl("line", { x1: x2 - mSz, y1: y2 + mSz, x2: x2 + mSz, y2: y2 - mSz, stroke: col, "stroke-width": 1.3, "pointer-events": "none" }));
+      }
+      svg.appendChild(gSl);
+    }
 
     // Layer 7: Operator / Odin Angle Pins
     if (STATE.layers.ops) {
@@ -556,6 +617,11 @@
         const sign = cl.win_lift_pct >= 0 ? "+" : "";
         top.appendChild(el("span", cls, `Win Lift ${sign}${cl.win_lift_pct}%`));
       }
+      if (cl.cast_style && cl.cast_style !== "Unclassified") {
+        const sCls = cl.cast_style === "Reactive" ? "style-chip reactive" : "style-chip";
+        const pctTxt = cl.set_lineup_pct !== null && cl.set_lineup_pct !== undefined ? ` ${Math.round(cl.set_lineup_pct)}%` : "";
+        top.appendChild(el("span", sCls, `${cl.cast_style}${cl.cast_style === "Set Lineup" ? pctTxt : ""}`));
+      }
       card.appendChild(top);
       card.appendChild(el("div", "card-title", `${cl.ability_name} @ ${cl.callout} (${titleSlug(cl.side)})`));
       const who = cl.players && cl.players.length ? ` · ${cl.players.join(", ")}` : "";
@@ -603,12 +669,26 @@
     clear(trWrap);
     for (const tr of (op.top_transfers || [])) {
       const r = el("div", "transfer-row");
-      r.appendChild(el("span", "", `${tr.from} -> ${tr.to}`));
+      const fAg = tr.from_agent ? ` (${titleSlug(tr.from_agent)})` : "";
+      const tAg = tr.to_agent ? ` (${titleSlug(tr.to_agent)})` : "";
+      r.appendChild(el("span", "", `${tr.from}${fAg} -> ${tr.to}${tAg}`));
       r.appendChild(el("span", "card-ev", `${tr.count}x`));
       trWrap.appendChild(r);
     }
     if (!(op.top_transfers || []).length) {
       trWrap.appendChild(el("div", "audit-row", "No round-to-round weapon transfers detected."));
+    }
+
+    const agTrWrap = document.getElementById("operatorAgentTransfers");
+    clear(agTrWrap);
+    for (const atr of (op.agent_transfers || [])) {
+      const r = el("div", "transfer-row");
+      r.appendChild(el("span", "", `${titleSlug(atr.from_agent)} -> ${titleSlug(atr.to_agent)}`));
+      r.appendChild(el("span", "card-ev", `${atr.count}x`));
+      agTrWrap.appendChild(r);
+    }
+    if (!(op.agent_transfers || []).length) {
+      agTrWrap.appendChild(el("div", "audit-row", "No cross-agent weapon shifts detected."));
     }
   }
 
@@ -695,7 +775,8 @@
     const plants = data.plants || {};
     const rows = [
       ["Full Corpus Integrity", `${meta.valid_games_scanned || 0} valid finished games scanned from ${meta.series_scanned || 0} series (rolled-back & invalid sessions quarantined).`],
-      ["Ability Supplement Join", `${Number(meta.ability_casts_joined || 0).toLocaleString("en-US")} 3D casts joined via grid_event_id (${meta.quality_ok_pct ?? "--"}% quality=ok).`],
+      ["Ability Supplement Join", `${Number(meta.ability_casts_joined || 0).toLocaleString("en-US")} 3D casts joined via grid_event_id (${meta.quality_ok_pct ?? "--"}% quality=ok; ${Number(meta.in_grid_false_skipped || 0).toLocaleString("en-US")} between-round in_grid=false casts filtered).`],
+      ["Team ID Unification", `${meta.team_aliases_merged || 0} historical team aliases merged by GRID team_id via meta/teams.csv (e.g., Blue Otter GC -> SEN Otters; duplicate Shopify Rebellion Gold IDs separated by season).`],
       ["Current Filter Quality", `${data.utility.total_casts || 0} casts across ${data.utility.total_clusters || 0} hotspots (${data.utility.quality_ok_pct ?? "N/A"}% ok).`],
       ["Post-Plant & Retake", `Attacker Post-Plant Win: ${plants.postplant_win_pct ?? "N/A"}% (${plants.attacker_plants || 0} plants) · Defender Retake Win: ${plants.defender_retake_win_pct ?? "N/A"}% (${plants.defender_retake_attempts || 0} attempts).`],
       ["Coordinate Projection", "Cross-axis mapping u = game_y*xM + xS, v = game_x*yM + yS + +/-18 deg throw cones validated across all active maps."],
@@ -783,6 +864,7 @@
       ["toggleCones", "cones"],
       ["togglePlants", "plants"],
       ["toggleOps", "ops"],
+      ["toggleSightlines", "sightlines"],
       ["toggleCallouts", "callouts"],
     ]) {
       document.getElementById(id).addEventListener("change", (ev) => {

@@ -93,7 +93,7 @@ class StrataValApp:
 
     def __init__(self, core_dir: Path | None = None) -> None:
         self.store = StrataValStore(core_dir=core_dir)
-        self.version = "2.0.0"
+        self.version = "2.1.0"
         self._cache_lock = threading.Lock()
         self._scout_cache: dict[tuple[tuple[str, str], ...], dict[str, Any]] = {}
 

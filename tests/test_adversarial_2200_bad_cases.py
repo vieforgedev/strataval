@@ -35,6 +35,7 @@ from core.spatial import (
     classify_callout,
     classify_phase,
     cluster_points_greedy,
+    compute_convex_hull,
     compute_kde_grid,
     infer_aim_ray_endpoint,
     infer_uncertainty_cone,
@@ -262,6 +263,9 @@ def test_family06_spatial_and_uncertainty_cone_200_bad_cases() -> None:
             assert len(cone) == 3
             for cu, cv in cone:
                 assert 0.0 <= cu <= 1.0 and 0.0 <= cv <= 1.0
+            # Convex hull on extreme out-of-bounds points must always clamp strictly into [0, 1]^2
+            h_pts = compute_convex_hull([(gx, gy), (u, v), (eu, ev), (-2.0, 2.0)])
+            assert all(0.0 <= hu <= 1.0 and 0.0 <= hv <= 1.0 for hu, hv in h_pts)
         elif i < 150:
             # Degenerate zero-vector aim cones & negative phase times
             u_in = rng.uniform(-5.0, 5.0)

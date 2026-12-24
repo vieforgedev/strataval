@@ -27,6 +27,7 @@ from core.spatial import (
     classify_callout,
     classify_phase,
     cluster_points_greedy,
+    compute_convex_hull,
     compute_kde_grid,
     euclidean_2d,
     infer_aim_ray_endpoint,
@@ -296,7 +297,8 @@ def test_summarize_operator_profile_transfers_and_300_filter_cases() -> None:
             "kills": 9, "first_kills": 4, "first_deaths": 1,
             "phase_counts": {"0-20s": 6, "20-40s": 2, "40s+": 1}, "transfers_out": 2,
             "angle_clusters": [{"u": 0.4, "v": 0.3, "w": 3, "phase": "0-20s", "callout": "A Main"}],
-            "transfers": [{"from": "yunie", "to": "leelee", "count": 2}, {"from": "yunie", "to": "yunie", "count": 5}],
+            "sightlines": [{"au": 0.4, "av": 0.3, "tu": 0.55, "tv": 0.25, "w": 2, "phase": "0-20s", "callout": "A Main", "target_callout": "A Lobby"}],
+            "transfers": [{"from": "yunie", "from_agent": "yoru", "to": "leelee", "to_agent": "chamber", "count": 2}, {"from": "yunie", "from_agent": "yoru", "to": "yunie", "to_agent": "yoru", "count": 5}],
         },
         {
             "division": "VCT Americas", "team": "Cloud9", "map": "haven", "side": "defender",
@@ -314,8 +316,11 @@ def test_summarize_operator_profile_transfers_and_300_filter_cases() -> None:
     assert res["first_blood_win_pct"] == 80.0
     assert res["aggressive_0_20s_pct"] == round(100.0 * 6 / 9, 1)
     assert res["passive_20p_pct"] == round(100.0 * 3 / 9, 1)
-    assert res["top_transfers"] == [{"from": "yunie", "to": "leelee", "count": 2}]  # self-loop dropped!
-    assert "0–20s" in res["headline"] and "yunie" in res["headline"]
+    assert res["top_transfers"] == [{"from": "yunie", "from_agent": "yoru", "to": "leelee", "to_agent": "chamber", "count": 2}]  # self-loop dropped!
+    assert res["agent_transfers"] == [{"from_agent": "yoru", "to_agent": "chamber", "count": 2}]
+    assert res["top_callout"] == "A Main"
+    assert len(res["sightlines"]) == 1 and res["sightlines"][0]["target_callout"] == "A Lobby"
+    assert "at A Main" in res["headline"] and "0–20s" in res["headline"] and "yunie" in res["headline"]
     # Explicit map filter oracle check (kills map != -> == mutant!)
     assert summarize_operator_profile(recs, weapon="all", map_name="abyss")["weapon_rounds"] == 10
     assert summarize_operator_profile(recs, weapon="all", map_name="haven")["weapon_rounds"] == 5
@@ -436,6 +441,24 @@ def test_exact_boundary_oracles_kill_all_ast_mutants() -> None:
     # Multi-bin CRITICAL (>=65) & MODERATE (>=35)
     assert shannon_predictability_index({"A": 95, "B": 5})["tier"] == "CRITICAL"
     assert shannon_predictability_index({"A": 86, "B": 14})["tier"] == "MODERATE"
+
+    # 4. v2.1 Convex Hull & velocity-derived Set Lineup / Reactive / Hybrid exact boundaries
+    hull = compute_convex_hull([(0.1, 0.1), (0.9, 0.1), (0.9, 0.9), (0.1, 0.9), (0.5, 0.5), (0.5, 0.2)])
+    assert len(hull) == 4 and (0.5, 0.5) not in hull
+    assert compute_convex_hull([(0.2, 0.2), (0.2, 0.2)]) == [(0.2, 0.2)]
+    assert compute_convex_hull([]) == []
+
+    for stat_cnt, expected_style in ((6, "Set Lineup"), (5, "Hybrid"), (4, "Hybrid"), (3, "Reactive")):
+        rec_v = {
+            "team": "C9", "map": "haven", "side": "defender", "phase": "0-20s",
+            "ability": "trapwire", "category": "PLACEABLE", "agent": "cypher",
+            "player": "neT", "callout": "C Site", "u": 0.4, "v": 0.4,
+            "casts": 10, "stationary_casts": stat_cnt, "rounds_with_cast": 8, "total_rounds": 10,
+            "quality_ok_casts": 10,
+        }
+        out_v = query_utility_insights([rec_v], team="C9", map_name="haven", grid_size=4)
+        assert out_v["clusters"][0]["cast_style"] == expected_style
+        assert out_v["clusters"][0]["set_lineup_pct"] == stat_cnt * 10.0
 
 
 # --- 5. Zstd Reader Bomb/Fuzz Guard (300 payloads) ---

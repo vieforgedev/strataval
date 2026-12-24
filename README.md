@@ -1,45 +1,31 @@
-# StrataVal v2.0 — VALORANT & Game Changers CAD Tactical Map Workbench
+# StrataVal v2.1 — VALORANT & Game Changers CAD Tactical Map Workbench
 
 > **Category 1 Submission (VALORANT Tactical Scouting, Utility Placement, Predictability & Operator Profiler)** for **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026**.
 >
 > - **Independent Project Notice:** Completely distinct architecture, brand, codebase, and map-first CAD telestrator UI from any Category 2 draft tool.
 > - **Live HTTPS Demo:** https://strataval.onrender.com
-> - **Public Demo Video (< 2 min):** https://youtu.be/Tsk8YG56iTY *(Full HD 1080p walkthrough, 1:37, Kokoro-82M Apache 2.0 narration)*
 > - **AI-Powered Workflow Story:** [AI_SHOWCASE.md](AI_SHOWCASE.md)
 
-**StrataVal v2.0** transforms **all 817 valid GRID VALORANT series (`1,983` finished games, `1,336,610` joined 3D ability casts at `99.7%` `quality=ok`)** across **7 pro & Game Changers circuits** (*VCT Americas, Masters, GC Championship, Game Changers NA/EMEA/SA/APAC*) into an instant, coach-friendly **pure-SVG CAD Tactical Map Telestrator** — zero raw GRID files committed, zero copyrighted Riot map imagery bundled, and **100% Python standard library** at runtime.
+**StrataVal v2.1** transforms **all 817 valid GRID VALORANT series (`1,983` finished games, `1,336,610` joined 3D ability casts at `99.7%` `quality=ok`)** across **7 pro & Game Changers circuits** (*VCT Americas, Masters, GC Championship, Game Changers NA/EMEA/SA/APAC*) — unified strictly by **GRID `team_id`** (`17` historical team aliases merged via `meta/teams.csv`, duplicate `Shopify Rebellion Gold` IDs disambiguated by season, `109,403` between-round `in_grid=false` casts filtered) — into an instant, coach-friendly **pure-SVG CAD Tactical Map Telestrator** with **100% Python standard library** at runtime and **zero raw GRID files or copyrighted Riot images committed**.
 
-## Core Capabilities (v2.0)
+## Core Capabilities (v2.1)
 
-1. **Utility Placement, Round Win Lift & `±18°` Uncertainty Cones (`core/utility_engine.py`, `core/spatial.py`)**
+1. **Utility Placement, Win Lift, Velocity Lineup Tags & `±18°` Throw Cones (`core/utility_engine.py`, `core/spatial.py`)**
    - Strictly prioritizes **Placeable utility** (*Cypher Trapwires/Spycams/Cages, Killjoy Turrets/Alarmbots/Nanoswarms/Lockdown, Vyse Shear/Arc Rose/Razorvine, Chamber Trademark/Rendezvous, Deadlock Mesh/Sensors, Sage Barrier, Veto Interceptor*), followed by **Recon, Smokes, Reactive Stall, Flashes, and Mobility**.
-   - Applies the exact **cross-axis VALORANT coordinate projection** (`u = game_y * xMultiplier + xScalarToAdd`, `v = game_x * yMultiplier + yScalarToAdd`) + **O(N + G²) separable 2D Gaussian KDE** across all **13 CAD map blueprints**.
-   - Plots **directional aim-ray arrows** plus **advisory `±18°` throw uncertainty cones** for throwable utilities (`Recon / Smoke / Stall / Flash`) — modeling spread honestly rather than pretending GRID logs final landing coordinates.
-   - Ranks every tendency by **95% Wilson Score Lower Bound** paired with **Round Win Lift (`round_win_pct - baseline_win_pct`)**, e.g.: *"Cloud9 casts Spycam at C Site in 92% of Defender rounds (12/13 rounds, Wilson LB 67%, Win Lift +18.6%)"*.
-2. **Shannon Entropy Predictability, Opponent JSD Comparison & Spike Plant / Retake Engine (`core/predictability_engine.py`)**
-   - **Shannon Predictability Index (`0–100`)** quantifies how telegraphed a team's utility distribution is (`BALANCED / MODERATE / CRITICAL`).
-   - **Symmetric Base-2 Jensen-Shannon Divergence (`Compare` tab, `JSD ∈ [0, 1]`)** compares any two teams side by side on spatial zones and round-clock timing (e.g., *Cloud9 vs Sentinels on Haven Defense: Callout JSD `0.39`, biggest gap `-48.9%` at C Site*).
-   - **Spike Plant Site Clustering** maps `player-completed-plantBomb` locations (`4,000` aggregated plant/retake records) with **Attacker Post-Plant Win%** and **Defender Retake Win%**.
-3. **Operator & Odin Tendency Profiler (`core/operator_engine.py`)**
-   - Tracks weapon possession from `round-ended-freezetime` inventory snapshots across **2,424 stratified player/map/side/patch/comp rows**.
-   - Separates **Glass Cannon (`armor <= 25` or `<= 5,100 cr` Op / `< 3,900 cr` Odin)** from **Full Buy** rounds, mapping **Aggressive (`0–20s`)** vs **Passive Anchor (`20–40s+`)** sniper pins, **First Blood (`FK/FD`)** rates, and **round-to-round weapon transfers**.
-4. **Self-Scouting (`Cloud9` & `Cloud9 GC`), 3-Bullet Timeout Checklist & Anti-Strat (`core/antistrat_engine.py`)**
-   - 1-click header modes for **Scout Opponent**, **Self-Scout Cloud9** (*VCT Americas*), and **Self-Scout C9 GC** (*Game Changers NA*).
-   - Surfaces a **15-second 3-Bullet Stage Timeout Checklist**, concrete counter-utility prescriptions, and a **SHA-256-hashed 1-page Markdown Briefing** (`/api/briefing.md`).
-5. **Complete Multi-Axis Filtering & WCAG AAA `CVD-Safe` Accessibility**
-   - Filter by **Division (`7`), Team (`56` stratified flagship teams), Compare Team, Map (`13`), Patch (`31` Riot patches), Team Composition Archetype (`5`), Side, Round Time Phase (`0–20s / 20–40s / 40s+`), Round Economy Tier (`Pistol / Eco-Half / Full Buy`), Utility Class, Agent (`29`), Specific Ability, Player (`336`), and Weapon (`Operator / Odin / Both`)**.
-   - Includes a 1-click **`CVD-Safe`** Okabe-Ito colorblind-safe palette toggle (pure CSS custom properties, zero inline styles, zero `innerHTML` XSS sinks).
-
-## Architecture (100% Python Stdlib · Zero Runtime Dependencies)
-
-- `core/spatial.py` — Cross-axis minimap projection, word-boundary callout labeling, aim-ray vectors, `±18°` throw uncertainty cones, flat Euclidean clustering, O(N + G²) separable 2D KDE.
-- `core/utility_engine.py` — Placeable-first taxonomy, Wilson 95% intervals, Round Win Lift, multi-axis filter engine (`patch`, `comp`, `eco_tier`).
-- `core/predictability_engine.py` — Shannon Predictability Index (`0–100`), symmetric base-2 Jensen-Shannon Divergence (`JSD`), Spike Plant & Retake clustering.
-- `core/operator_engine.py` — Glass Cannon vs Full Buy tiers, weapon transfer graph, phase timing & First Blood conversion.
-- `core/antistrat_engine.py` — Opponent anti-strat, Cloud9/GC self-scout auditor, 3-Bullet Timeout Checklist & SHA-256 Markdown briefing.
-- `core/zstd_reader.py` — Hardened 3-tier `.jsonl.zst` streaming reader (`16 MiB` line-bomb cap, strict `parse_constant` + `parse_float` finite float guards).
-- `core/data_store.py` & `server.py` — O(1) map/team indexed aggregate store + `HardenedThreadingHTTPServer` (`10s` socket timeout, zero-DNS-stall logging, NFKC+BiDi sanitization, strict CSP with zero `'unsafe-inline'`, HSTS, `414`/`405` hardening, `/health`).
-- `web/` — Slate + Crimson/Teal (plus `CVD-Safe` Orange/Cobalt) CAD tactical telestrator UI (`0px` overflow across desktop/tablet/mobile).
+   - Exact **cross-axis VALORANT coordinate projection** (`u = game_y * xMultiplier + xScalarToAdd`, `v = game_x * yMultiplier + yScalarToAdd`) + **Andrew's Monotone Chain 2D Convex Hull** + **`ATK SPAWN` / `DEF SPAWN`** badges + **O(N + G²) separable 2D Gaussian KDE** across all **13 CAD map blueprints**.
+   - Exploits supplement **`velocity`** (`||v_xy|| < 35 cm/s`) to badge hotspots as **`Set Lineup`**, **`Hybrid`**, or **`Reactive`**, and plots **aim-ray arrows + advisory `±18°` throw uncertainty cones** (honestly modeling directional spread without inventing landing coordinates).
+   - Ranks every tendency by **95% Wilson Score Lower Bound** paired with **Round Win Lift (`round_win_pct - baseline_win_pct`)**.
+2. **Operator & Odin Sniper Profiler with Kill Sightlines & Agent Shifts (`core/operator_engine.py`)**
+   - Plots **Sniper Kill Sightlines** (dashed shooter -> victim elimination vectors from 100% paired GRID kill coordinates) alongside **Aggressive (`0–20s`)** vs **Passive Anchor (`20–40s+`)** pins.
+   - Surfaces direct coach headlines pinpointing exact hold zones (*"Cloud9's primary Operator player (OXY) holds angles at C Site: 33% of engagements in 0–20s (6/18) vs 17% in 20–40s across 30/140 tracked rounds on Haven."*).
+   - Separates **Glass Cannon (`armor <= 25` or `<= 5,100 cr` Op / `< 3,900 cr` Odin)** from **Full Buy**, tracks **First Blood (`FK/FD`)** rates, and logs **player-to-player & agent-to-agent weapon shifts** across **2,373 stratified rows**.
+3. **Shannon Entropy Predictability, Opponent JSD Comparison & Spike Plant / Retake Engine (`core/predictability_engine.py`)**
+   - **Shannon Predictability Index (`0–100`)** flags telegraphed setups (`BALANCED / MODERATE / CRITICAL`).
+   - **Symmetric Base-2 Jensen-Shannon Divergence (`Compare` tab, `JSD ∈ [0, 1]`)** compares any two teams side by side (e.g., *Cloud9 vs Sentinels on Haven Defense: Callout JSD `0.39`, biggest gap `-48.9%` at C Site*).
+   - **Spike Plant & Retake Clustering** (`4,000` records) maps **Attacker Post-Plant Win%** and **Defender Retake Win%**.
+4. **Self-Scouting (`Cloud9` & `Cloud9 GC`), 3-Bullet Timeout Checklist & `CVD-Safe` Accessibility**
+   - 1-click **Scout Opponent**, **Self-Scout Cloud9**, and **Self-Scout C9 GC** modes, **15-second 3-Bullet Stage Timeout Checklist**, and **SHA-256-hashed Markdown Briefing** (`/api/briefing.md`).
+   - Complete **14-axis dynamic filtering** (**Division, Team unified by `team_id`, Compare Team, Map `13`, Patch `31`, Composition Archetype `5`, Side, Round Time Phase, Economy Tier `Pistol / Eco-Half / Full Buy`, Utility Class, Agent `29`, Specific Ability, Player `347`, Weapon**) + **WCAG AAA `CVD-Safe`** toggle.
 
 ## Quick Start
 
@@ -51,9 +37,9 @@ python server.py --host 127.0.0.1 --port 8098
 ## Verification Gates (7-Tier Non-Hallucinatory QA)
 
 ```bash
-python scripts/pre_push_check.py       # ruff=0, mypy=0/8, 47/47 pytest (4,600+ scenarios incl. 2,200+ bad cases, 92.1% cov)
+python scripts/pre_push_check.py       # ruff=0, mypy=0/8, 47/47 pytest (4,700+ scenarios incl. 2,200+ bad cases, 92.57% cov)
 python scripts/verify_ui_3viewports.py # 1440x900, 900x1024, 390x844 — 0px overflow, 0 CSP/console errors
-# Test-suite hygiene: 100/100 | AST Mutation Score: 94.5% (104/110 killed across all 5 core engines; 6 equivalent)
+# Test-suite hygiene: 100/100 | AST Mutation Score: 95.5% (105/110 killed across all 5 core engines; 5 equivalent)
 ```
 
 ## License & Legal Notice

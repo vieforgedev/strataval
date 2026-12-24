@@ -295,6 +295,8 @@ def query_utility_insights(
                 "round_wins": 0,
                 "team_round_wins": 0,
                 "has_win_data": False,
+                "stationary_casts": 0,
+                "has_vel_data": False,
                 "su": 0.0,
                 "sv": 0.0,
                 "sdu": 0.0,
@@ -310,6 +312,9 @@ def query_utility_insights(
             g["round_wins"] += r_wins
             g["team_round_wins"] += t_wins
             g["has_win_data"] = True
+        if "stationary_casts" in rec:
+            g["stationary_casts"] += max(0, min(casts, int(rec.get("stationary_casts", 0))))
+            g["has_vel_data"] = True
         g["su"] += u * casts
         g["sv"] += v * casts
         du = float(rec.get("mean_aim_du", 0.0))
@@ -347,6 +352,11 @@ def query_utility_insights(
             win_pct = round(100.0 * g["round_wins"] / k_rounds, 1)
             baseline_win_pct = round(100.0 * g["team_round_wins"] / denom_rounds, 1)
             win_lift_pct = round(win_pct - baseline_win_pct, 1)
+        set_lineup_pct: float | None = None
+        cast_style = "Unclassified"
+        if g["has_vel_data"] and g["casts"] > 0:
+            set_lineup_pct = round(100.0 * g["stationary_casts"] / g["casts"], 1)
+            cast_style = "Set Lineup" if set_lineup_pct >= 60.0 else ("Reactive" if set_lineup_pct <= 30.0 else "Hybrid")
         lift_suffix = f", Win Lift {win_lift_pct:+.1f}%" if win_lift_pct is not None else ""
         headline = (
             f"{g['team']} casts {g['ability_name']} at {g['callout']} in "
@@ -376,6 +386,8 @@ def query_utility_insights(
                 "round_win_pct": win_pct,
                 "baseline_win_pct": baseline_win_pct,
                 "win_lift_pct": win_lift_pct,
+                "set_lineup_pct": set_lineup_pct,
+                "cast_style": cast_style,
                 "u": round(cu, 4),
                 "v": round(cv, 4),
                 "mean_aim_du": round(adu, 4),
